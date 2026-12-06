@@ -1,5 +1,6 @@
 @inherits LayoutComponentBase
 @inject LanguageSettings Language
+@inject ThemeSettings ThemeMode
 
 <div class="app">
   @if (_ready)
@@ -14,6 +15,7 @@
     protected override async Task OnInitializedAsync()
     {
         await Language.LoadAsync(); // before the first page renders, so it never flashes in the wrong language
+        await ThemeMode.LoadAsync(); // light or dark, same reason
         _ready = true;
     }
 }

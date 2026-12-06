@@ -1,3 +1,4 @@
+using Microsoft.JSInterop;
 using System.Text.Json;
 using Scoresheets.Core.Models;
 
@@ -58,5 +59,37 @@ public sealed class LanguageSettings(IKeyValueStore kv, Scoresheets.Core.Localiz
     {
         localizer.Set(language);
         await kv.SetAsync(Key, language.ToString());
+    }
+}
+
+public enum ThemeMode { Auto, Light, Dark }
+
+/// <summary>Light, dark or following the device; remembered, and applied to the page through <c>scoresheetsMode</c> in index.html.</summary>
+public sealed class ThemeSettings(IKeyValueStore kv, Microsoft.JSInterop.IJSRuntime js)
+{
+    private const string Key = "setting:theme";
+
+    public ThemeMode Mode { get; private set; } = ThemeMode.Auto;
+    public event Action? Changed;
+
+    public async Task LoadAsync()
+    {
+        Mode = Enum.TryParse<ThemeMode>(await kv.GetAsync(Key), out var mode) ? mode : ThemeMode.Auto;
+        await ApplyAsync();
+    }
+
+    public async Task SetAsync(ThemeMode mode)
+    {
+        Mode = mode;
+        await kv.SetAsync(Key, mode.ToString());
+        await ApplyAsync();
+        Changed?.Invoke();
+    }
+
+    private async Task ApplyAsync()
+    {
+        try { await js.InvokeVoidAsync("scoresheetsMode", Mode.ToString().ToLowerInvariant()); }
+        catch (Microsoft.JSInterop.JSException) { }
+        catch (InvalidOperationException) { }
     }
 }

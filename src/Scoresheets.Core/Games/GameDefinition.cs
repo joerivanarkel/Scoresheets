@@ -45,12 +45,13 @@ public sealed record StatColumn(string HeaderKey, Func<Game, Guid, GameTexts, st
 
 /// <summary>
 /// A game's colours: <paramref name="Deep"/> for the frame and the result banner, <paramref name="Paper"/> for the page,
-/// <paramref name="Sand"/> for chips and secondary buttons, <paramref name="Line"/> for borders.
+/// <paramref name="Sand"/> for chips and secondary buttons, <paramref name="Line"/> for borders; the Dark* colours
+/// replace Paper, Sand and Line in dark mode (tinted with the game's hue).
 /// </summary>
-public sealed record GamePalette(string Deep, string Paper, string Sand, string Line)
+public sealed record GamePalette(string Deep, string Paper, string Sand, string Line, string DarkPaper, string DarkSand, string DarkLine)
 {
     /// <summary>The app's own colours, used on the home screen.</summary>
-    public static readonly GamePalette Neutral = new("#1D2433", "#FAF7F2", "#ECE6DC", "#E2DBCF");
+    public static readonly GamePalette Neutral = new("#1D2433", "#FAF7F2", "#ECE6DC", "#E2DBCF", "#171B26", "#2A3040", "#333A4C");
 }
 
 /// <summary>A house rule that can be switched on in setup.</summary>

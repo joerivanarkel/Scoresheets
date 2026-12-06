@@ -1,0 +1,30 @@
+@* Auto (follow the device) / light / dark. *@
+@inherits LocalizedComponent
+@inject ThemeSettings Settings
+
+<div class="lang mode" role="group" aria-label="@L["Common.Theme"]">
+  @foreach (var (mode, icon, key) in Modes)
+  {
+    <button class="@(Settings.Mode == mode ? "on" : "")" title="@L[key]" aria-label="@L[key]" aria-pressed="@(Settings.Mode == mode ? "true" : "false")"
+            @onclick="() => Settings.SetAsync(mode)">@icon</button>
+  }
+</div>
+
+@code {
+    private static readonly (ThemeMode Mode, string Icon, string Key)[] Modes =
+        [(ThemeMode.Auto, "◐", "Theme.Auto"), (ThemeMode.Light, "☀", "Theme.Light"), (ThemeMode.Dark, "☾", "Theme.Dark")];
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Settings.Changed += Refresh;
+    }
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public override void Dispose()
+    {
+        Settings.Changed -= Refresh;
+        base.Dispose();
+    }
+}

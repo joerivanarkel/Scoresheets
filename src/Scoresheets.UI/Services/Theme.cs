@@ -13,7 +13,9 @@ public static class Theme
 
     public static Dictionary<string, string> Vars(GamePalette p, string accent, string onAccent) => new()
     {
-        ["--deep"] = p.Deep, ["--cream"] = p.Paper, ["--sand"] = p.Sand, ["--line"] = p.Line,
+        ["--deep"] = p.Deep,
+        ["--l-cream"] = p.Paper, ["--l-sand"] = p.Sand, ["--l-line"] = p.Line,
+        ["--d-cream"] = p.DarkPaper, ["--d-sand"] = p.DarkSand, ["--d-line"] = p.DarkLine,
         ["--accent"] = accent, ["--on-accent"] = onAccent
     };
 

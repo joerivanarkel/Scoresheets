@@ -11,6 +11,7 @@ const sizes = [[390, 844, 'phone'], [820, 1180, 'tablet'], [1440, 900, 'desktop'
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); };
 // Page colour (GamePalette.Paper) per game, and the neutral one on home.
 const paper = { 'Flip 7': '#FFF4F1', 'Take 5': '#FFF8EC', 'Slingz': '#F7F4FF', 'Wizard': '#F2F6FD', home: '#FAF7F2' };
+const darkPaper = { 'Flip 7': '#1F1618', 'Take 5': '#13201B', 'Slingz': '#19152A', 'Wizard': '#121A2B', home: '#171B26' };
 const rgb = hex => `rgb(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
 require('fs').mkdirSync(out, { recursive: true });
 
@@ -182,6 +183,88 @@ require('fs').mkdirSync(out, { recursive: true });
 
     assert(errors.length === 0, 'console errors: ' + errors.join(' | '));
     console.log(name, 'ok');
+    await ctx.close();
+  }
+  // ---- Dark mode: follows the device by default; the switch on home overrides it and is remembered.
+  if (!only || only.includes('dark')) {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, locale: 'en-GB', colorScheme: 'dark' });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', e => errors.push(e.message));
+    const bg = () => page.evaluate(() => getComputedStyle(document.querySelector('.app')).backgroundColor);
+    const expectBg = async (hex, what) => {
+      const want = rgb(hex);
+      await page.waitForFunction(w => getComputedStyle(document.querySelector('.app')).backgroundColor === w, want, { timeout: 5000 }).catch(() => {});
+      const got = await bg();
+      assert(got === want, `dark: ${what}: ${got}, expected ${want}`);
+    };
+    const mode = label => page.locator('.lang.mode button[aria-label="' + label + '"]').click();
+    await page.goto(base);
+    await page.locator('.games').waitFor();
+    await expectBg(darkPaper.home, 'home follows the device');
+    await page.screenshot({ path: `${out}/dark-home.png`, fullPage: true });
+
+    const games = [
+      ['Flip 7', ['Anna', 'Ben', 'Cleo'], [['q', 120, 40], [30, 25, 60]]],
+      ['Take 5', ['Anna', 'Ben', 'Cleo'], [[5, 10, 'q'], [20, 8, 3]]],
+      ['Slingz', ['Anna', 'Ben'], [['q', 12], [6, 'q']]],
+    ];
+    for (const [game, players, rounds] of games) {
+      await page.goto(base); await page.locator('.games').waitFor();
+      await page.locator('.game-tile', { hasText: game }).click();
+      await page.locator('.add input').waitFor();
+      for (const n of players) { await page.locator('.add input').fill(n); await page.keyboard.press('Enter'); }
+      await expectBg(darkPaper[game], game + ' setup');
+      await page.locator('.footer .btn').click();
+      for (let r = 0; r < rounds.length; r++) {
+        await page.locator('.entry').first().waitFor();
+        for (let i = 0; i < rounds[r].length; i++) {
+          if (rounds[r][i] === 'q') await page.locator('.entry .cleanbtn').nth(i).click();
+          else await page.locator('.entry .field').nth(i).fill(String(rounds[r][i]));
+        }
+        await page.locator('.footer .btn').last().click();
+        await page.locator('.rank').first().waitFor();
+        if (r < rounds.length - 1) await page.locator('.footer .btn').click();
+      }
+      await expectBg(darkPaper[game], game + ' standings');
+      await page.screenshot({ path: `${out}/dark-${game}-standings.png`, fullPage: true });
+    }
+    // Wizard: bids and tricks for two rounds.
+    await page.goto(base); await page.locator('.games').waitFor();
+    await page.locator('.game-tile', { hasText: 'Wizard' }).click();
+    await page.locator('.add input').waitFor();
+    for (const n of ['Anna', 'Ben', 'Cleo']) { await page.locator('.add input').fill(n); await page.keyboard.press('Enter'); }
+    await page.locator('.footer .btn').click();
+    for (const [bids, tricks] of [[[1, 0, 0], [1, 0, 0]], [[1, 1, 1], [0, 2, 0]]]) {
+      await page.locator('.note.status').waitFor();
+      for (let i = 0; i < 3; i++) await page.locator('.entry .field').nth(i).fill(String(bids[i]));
+      await page.locator('.footer .btn').last().click();
+      await page.locator('.fieldbox .flabel', { hasText: 'tricks' }).first().waitFor();
+      for (let i = 0; i < 3; i++) await page.locator('.entry .field').nth(i).fill(String(tricks[i]));
+      await page.locator('.footer .btn').last().click();
+      await page.locator('.rank').first().waitFor();
+      if (bids[0] === 1 && bids[1] === 0) await page.locator('.footer .btn').click();
+    }
+    await expectBg(darkPaper.Wizard, 'Wizard standings');
+    await page.screenshot({ path: `${out}/dark-Wizard-standings.png`, fullPage: true });
+
+    // The switch: light overrides the device and survives a reload; auto follows the device again.
+    await page.goto(base); await page.locator('.games').waitFor();
+    await mode('Light');
+    await expectBg(paper.home, 'light chosen');
+    await page.reload(); await page.locator('.games').waitFor();
+    await expectBg(paper.home, 'light kept after reload');
+    assert(await page.evaluate(() => document.documentElement.dataset.theme) === 'light', 'data-theme light');
+    await mode('Dark');
+    await expectBg(darkPaper.home, 'dark chosen');
+    await mode('Follow device');
+    await expectBg(darkPaper.home, 'auto follows the dark device');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expectBg(paper.home, 'auto follows the device when it turns light');
+
+    assert(errors.length === 0, 'dark: console errors: ' + errors.join(' | '));
+    console.log('dark ok');
     await ctx.close();
   }
   await browser.close();

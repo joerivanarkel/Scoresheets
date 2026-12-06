@@ -13,8 +13,27 @@
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon-512.png" />
   <script type="importmap"></script>
+  <script>
+    // Light or dark (ThemeSettings): sets data-theme on <html>; "auto" follows the device, also when it changes.
+    (() => {
+      const media = matchMedia('(prefers-color-scheme: dark)');
+      let mode = 'auto';
+      const apply = () => document.documentElement.dataset.theme =
+        mode === 'dark' || (mode === 'auto' && media.matches) ? 'dark' : 'light';
+      media.addEventListener('change', apply);
+      window.scoresheetsMode = m => { mode = m; apply(); };
+      // The website keeps the choice in localStorage (LocalStorageKeyValueStore), so apply it before Blazor starts: no light flash.
+      try { mode = (localStorage.getItem('scoresheets:setting:theme') || 'auto').toLowerCase(); } catch { }
+      apply();
+    })();
+    // The current game's colours on the whole page (see Theme.cs): CSS variables on <html> and the browser bar colour.
+    window.scoresheetsTheme = vars => {
+      for (const [k, v] of Object.entries(vars)) document.documentElement.style.setProperty(k, v);
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', vars['--deep']);
+    };
+  </script>
   <style>
-    .loading{color:#1d2433;font:900 40px system-ui,sans-serif;display:grid;place-items:center;height:100dvh}
+    .loading{color:var(--ink);background:var(--cream);font:900 40px system-ui,sans-serif;display:grid;place-items:center;height:100dvh}
     .loading span{background:#f2b33d;border-radius:12px;padding:0 10px;margin-right:4px;transform:rotate(-6deg)}
   </style>
 </head>
@@ -22,11 +41,6 @@
   <div id="app"><div class="loading"><span>SCORE</span>SHEETS</div></div>
   <script>
     // Keys in localStorage that start with a prefix (used by LocalStorageKeyValueStore).
-    // The current game's colours on the whole page (see Theme.cs): CSS variables on <html> and the browser bar colour.
-    window.scoresheetsTheme = vars => {
-      for (const [k, v] of Object.entries(vars)) document.documentElement.style.setProperty(k, v);
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', vars['--deep']);
-    };
     window.scoresheetsKeys = p => Object.keys(localStorage).filter(k => k.startsWith(p));
   </script>
   <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>

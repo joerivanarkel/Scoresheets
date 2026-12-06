@@ -11,7 +11,7 @@ public sealed class SlingzGame : PenaltyGame
     public override string Id => GameId;
     public override string Name => "Slingz";
     public override string Accent => "#7C5CFF";
-    public override GamePalette Palette { get; } = new("#1E1838", "#F7F4FF", "#E9E3FB", "#DCD4F3");
+    public override GamePalette Palette { get; } = new("#1E1838", "#F7F4FF", "#E9E3FB", "#DCD4F3", "#19152A", "#2C2546", "#372F55");
     public override string OnAccent => "#FFFFFF";
     public override int MinPlayers => 2;
     public override int MaxPlayers => 8;

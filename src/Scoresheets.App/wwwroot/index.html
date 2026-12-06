@@ -6,16 +6,28 @@
   <title>Scoresheets</title>
   <base href="/" />
   <link rel="stylesheet" href="_content/Scoresheets.UI/app.css" />
-</head>
-<body>
-  <div id="app"></div>
-  <script src="_framework/blazor.webview.js" autostart="false"></script>
   <script>
+    // Light or dark (ThemeSettings): sets data-theme on <html>; "auto" follows the device, also when it changes.
+    (() => {
+      const media = matchMedia('(prefers-color-scheme: dark)');
+      let mode = 'auto';
+      const apply = () => document.documentElement.dataset.theme =
+        mode === 'dark' || (mode === 'auto' && media.matches) ? 'dark' : 'light';
+      media.addEventListener('change', apply);
+      window.scoresheetsMode = m => { mode = m; apply(); };
+      // The website keeps the choice in localStorage (LocalStorageKeyValueStore), so apply it before Blazor starts: no light flash.
+      try { mode = (localStorage.getItem('scoresheets:setting:theme') || 'auto').toLowerCase(); } catch { }
+      apply();
+    })();
     // The current game's colours on the whole page (see Theme.cs): CSS variables on <html> and the browser bar colour.
     window.scoresheetsTheme = vars => {
       for (const [k, v] of Object.entries(vars)) document.documentElement.style.setProperty(k, v);
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', vars['--deep']);
     };
   </script>
+</head>
+<body>
+  <div id="app"></div>
+  <script src="_framework/blazor.webview.js" autostart="false"></script>
 </body>
 </html>

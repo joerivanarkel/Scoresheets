@@ -15,6 +15,10 @@ internal static class CommonTexts
         ["Common.Game"] = "Game {0}",
         ["Common.And"] = " & ",
         ["Common.Language"] = "Language",
+        ["Common.Theme"] = "Light or dark",
+        ["Theme.Auto"] = "Follow device",
+        ["Theme.Light"] = "Light",
+        ["Theme.Dark"] = "Dark",
         ["Common.GameShort"] = "G",
         ["Unit"] = "points",
 
@@ -125,6 +129,10 @@ internal static class CommonTexts
         ["Common.Game"] = "Spel {0}",
         ["Common.And"] = " & ",
         ["Common.Language"] = "Taal",
+        ["Common.Theme"] = "Licht of donker",
+        ["Theme.Auto"] = "Zoals het apparaat",
+        ["Theme.Light"] = "Licht",
+        ["Theme.Dark"] = "Donker",
         ["Common.GameShort"] = "S",
         ["Unit"] = "punten",
 

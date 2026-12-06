@@ -17,6 +17,7 @@ Score keeping for card games, as an **Android app** and a **website** from one .
 - The result screen shows the winner, a **chart of everyone's total per round**, awards and stats
 - Keep playing: the session counts **games won per player**; one running session per game
 - **English and Dutch** (switch on the home screen; the device/browser language is the default)
+- Each game has its own colours, in **light and dark mode** (follows the device, or pick ☀ / ☾ on the home screen)
 - Saved after every round; the website works offline and can be installed to the home screen
 
 > Unofficial scoresheets, not affiliated with the publishers of these games. The app uses none of the games' artwork, logos or look.

@@ -82,7 +82,7 @@ scoresheets/
 * A host only adds one thing: where data is stored (`IKeyValueStore`). Everything else is shared.
 * Pages inherit `LocalizedComponent`, which re-renders them when the language changes.
 * The engines are static and stateless, working on the model objects, so they're easy to test. They find a game's rules with `GameEngine.Definition(game)` (by `Game.GameId`).
-* Pages wrap their content in `<Themed Game="def">`, which sets the game's colours (`GamePalette` plus the accent) as CSS variables, and through `scoresheetsTheme` in `index.html` also on the whole page: the desktop frame, the page background and the browser bar. Each game has its own frame and page colour; the home screen uses the app's neutral colours. The rest of the styling is shared.
+* Pages wrap their content in `<Themed Game="def">`, which sets the game's colours (`GamePalette` plus the accent) as CSS variables, and through `scoresheetsTheme` in `index.html` also on the whole page: the desktop frame, the page background and the browser bar. Each game has its own frame and page colour; the home screen uses the app's neutral colours. **Dark mode:** `data-theme` on `<html>` switches every colour variable to its dark value (each game has dark page colours too). The ◐ / ☀ / ☾ switch on home sets Auto (follow the device), Light or Dark; `ThemeSettings` saves it, and on the website an inline script applies it before Blazor starts, so there is no light flash. The rest of the styling is shared.
 
 ## 5. Internationalisation (EN / NL)
 

@@ -12,7 +12,7 @@ A game is **a definition, texts, an icon, tests and a rules page**. The engine, 
    |---|---|
    | `Id` | Short, stable, lowercase (`"take5"`). It's stored in saved data, routes and text keys: never change it. |
    | `Name`, `Accent`, `OnAccent` | Display name (not translated), the game's colour and the text colour on it. |
-   | `Palette` | `new GamePalette(deep, paper, sand, line)`: the frame and result banner, the page, chips and buttons, borders. Pick a hue that matches the icon; the page colour must differ from every other game's (a test checks). |
+   | `Palette` | `new GamePalette(deep, paper, sand, line, darkPaper, darkSand, darkLine)`: the frame and result banner, the page, chips and buttons, borders, and the last three again for dark mode (dark, tinted with the game's hue). Pick a hue that matches the icon; the page colour must differ from every other game's (a test checks). |
    | `MinPlayers`, `MaxPlayers` | Player range for setup. |
    | `Direction`, `Tie` | `HigherWins` / `LowerWins`; `SharedWin` or `PlayAnotherRound`. |
    | `End` | `new TargetReached([options], default)` or `new FixedRounds(players => …)`. |

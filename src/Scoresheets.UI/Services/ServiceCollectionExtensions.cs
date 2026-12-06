@@ -9,5 +9,6 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddScoresheetsUi(this IServiceCollection services) => services
         .AddSingleton<Localizer>()
         .AddSingleton<SessionStore>()
-        .AddSingleton<LanguageSettings>();
+        .AddSingleton<LanguageSettings>()
+        .AddSingleton<ThemeSettings>();
 }
