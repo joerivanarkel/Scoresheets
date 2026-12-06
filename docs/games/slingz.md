@@ -24,7 +24,7 @@ The online rule summaries don't agree on how Slingz is scored. Some describe pen
 ## End of game
 
 - After every round, add each player's bolts to their running total.
-- The game ends **after the round in which at least one player has 40 or more**. The app offers **30 / 40 / 50** and defaults to 40.
+- The game ends **after the round in which at least one player has 40 or more**. The app offers **30 / 40 / 50** and defaults to 40. **Own…** takes any limit from 10 to 200.
 - The **fewest bolts win**. A tie for the lowest total is a **shared win**.
 
 ## What the app checks

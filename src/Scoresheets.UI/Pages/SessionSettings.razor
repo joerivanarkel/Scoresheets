@@ -1,0 +1,41 @@
+@page "/session/{SessionId:guid}/settings"
+@inherits LocalizedComponent
+@inject SessionStore Store
+@inject IJSRuntime JS
+
+@if (_session is { } s && _def is { } def)
+{
+  <Themed Game="def">
+  <AppBar Title="@L["Settings.Title"]" Subtitle="@def.Name" />
+  <div class="body">
+    <p class="hint">@L["Settings.AppliesFrom", SessionEngine.SettingsApplyFrom(s)]</p>
+    <GameSettingsEditor Game="def" Initial="s.Settings" PlayerCount="s.Players.Count" Changed="v => _settings = v" />
+  </div>
+  <footer class="footer">
+    <button class="btn" disabled="@(_settings is null)" @onclick="Save">@L["Settings.Save"]</button>
+  </footer>
+  </Themed>
+}
+
+@code {
+    [Parameter] public Guid SessionId { get; set; }
+
+    private Session? _session;
+    private GameDefinition? _def;
+    private GameSettings? _settings;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _session = await Store.GetAsync(SessionId);
+        _def = GameCatalog.Find(_session?.GameId);
+        _settings = _session?.Settings;
+    }
+
+    private async Task Save()
+    {
+        if (_session is null || _settings is null) return;
+        SessionEngine.ChangeSettings(_session, _settings);
+        await Store.SaveAsync(_session);
+        await JS.InvokeVoidAsync("history.back");
+    }
+}

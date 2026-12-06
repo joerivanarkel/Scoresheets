@@ -15,7 +15,7 @@ public sealed class Take5Game : PenaltyGame
     public override GamePalette Palette { get; } = new("#0E3B2E", "#FFF8EC", "#F1E5CF", "#E8DCC6", "#13201B", "#22352D", "#2C4238");
     public override int MinPlayers => 2;
     public override int MaxPlayers => 10;
-    public override EndCondition End { get; } = new TargetReached([50, 66, 100], 66);
+    public override EndCondition End { get; } = new TargetReached([50, 66, 100], 66, 10, 500);
     public override IReadOnlyList<InputField> Fields { get; } = [Score(Deck.TotalBullHeads, new QuickValue(0, "Round.Quick"))];
     public override int RollMax => 3;
     public override int ColdMin => 30;

@@ -40,7 +40,7 @@ Highest possible round: 12+11+10+9+8+7+6 = 63, ×2 = 126, +30 (all + cards) +15 
 - After every round, add each player's round score to their running total.
 - When **at least one player has 200 or more at the end of a round**, the game ends and the **highest total wins**.
 - **Ties:** the official tie-break couldn't be confirmed. The app plays **another round until the tie is broken** (`TieRule.PlayAnotherRound`). Check this against the rulebook in your box.
-- The app offers the limits **150 / 200 / 250** and defaults to 200.
+- The app offers the limits **150 / 200 / 250** and defaults to 200. **Own…** takes any limit from 50 to 1000.
 
 ## What the app checks when you enter a round
 

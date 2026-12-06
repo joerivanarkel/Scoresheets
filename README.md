@@ -13,6 +13,7 @@ Score keeping for card games, as an **Android app** and a **website** from one .
 
 - Pick a game, add the players and start a session (a games night)
 - After each round, type everyone's score; the app checks what the game allows (Take 5: at most 171 heads a round; Wizard: the tricks add up to the round number, optional "bids may not add up" house rule)
+- Pick the limit or your own, and change the limit and house rules between games in a session
 - Standings after every round, ranked the game's way, with insights: new leader, best/worst round, chance to win, rounds until the end, streaks
 - The result screen shows the winner, a **chart of everyone's total per round**, awards and stats
 - Keep playing: the session counts **games won per player**; one running session per game

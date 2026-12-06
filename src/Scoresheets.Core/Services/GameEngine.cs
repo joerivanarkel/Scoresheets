@@ -15,7 +15,10 @@ public static class GameEngine
         var list = players.ToList();
         if (list.Count < def.MinPlayers || list.Count > def.MaxPlayers)
             throw new ArgumentException($"{def.Name} is played with {def.MinPlayers} to {def.MaxPlayers} players.");
-        return new Game { GameId = def.Id, Players = list, Settings = settings ?? def.DefaultSettings(), Number = number };
+        settings ??= def.DefaultSettings();
+        if (!def.IsValidTarget(settings.TargetScore))
+            throw new ArgumentException($"{settings.TargetScore} is not a valid limit for {def.Name}.");
+        return new Game { GameId = def.Id, Players = list, Settings = settings, Number = number };
     }
 
     public static int RoundScore(Round round, Guid playerId) => round.Scores.GetValueOrDefault(playerId);

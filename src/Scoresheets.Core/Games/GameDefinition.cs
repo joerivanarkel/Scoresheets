@@ -16,8 +16,11 @@ public enum TieRule
 /// <summary>When a game is over.</summary>
 public abstract record EndCondition;
 
-/// <summary>After a round in which someone's total reaches the target (chosen from <paramref name="Options"/>).</summary>
-public sealed record TargetReached(int[] Options, int Default) : EndCondition;
+/// <summary>
+/// After a round in which someone's total reaches the target: one of <paramref name="Options"/>,
+/// or the players' own limit from <paramref name="Min"/> to <paramref name="Max"/>.
+/// </summary>
+public sealed record TargetReached(int[] Options, int Default, int Min, int Max) : EndCondition;
 
 /// <summary>After a fixed number of rounds, which depends on the number of players.</summary>
 public sealed record FixedRounds(Func<int, int> RoundsFor) : EndCondition;
@@ -132,6 +135,9 @@ public abstract class GameDefinition
 
     /// <summary>The best of the given totals.</summary>
     public int Best(IEnumerable<int> totals) => Direction == ScoreDirection.HigherWins ? totals.Max() : totals.Min();
+
+    /// <summary>True when the limit is allowed for this game (always for games with a fixed number of rounds).</summary>
+    public bool IsValidTarget(int target) => End is not TargetReached t || (target >= t.Min && target <= t.Max);
 
     /// <summary>Default settings for a new session.</summary>
     public GameSettings DefaultSettings() => new() { TargetScore = End is TargetReached t ? t.Default : 0 };

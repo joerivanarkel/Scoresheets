@@ -24,7 +24,7 @@ public sealed class Flip7Game : GameDefinition
     public override int MaxPlayers => 18;
     public override ScoreDirection Direction => ScoreDirection.HigherWins;
     public override TieRule Tie => TieRule.PlayAnotherRound;
-    public override EndCondition End { get; } = new TargetReached([150, 200, 250], 200);
+    public override EndCondition End { get; } = new TargetReached([150, 200, 250], 200, 50, 1000);
     public override IReadOnlyList<InputField> Fields { get; } = [Score(MaxRoundScore, new QuickValue(0, "Round.Quick"))];
 
     public override IReadOnlyList<StatColumn> StatColumns =>

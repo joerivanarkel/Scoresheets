@@ -5,7 +5,6 @@
 
 @if (_def is { } def)
 {
- var t = L.For(def.Id);
  <Themed Game="def">
   <AppBar Title="@L["Setup.Title"]" Subtitle="@def.Name" />
   <div class="body cols">
@@ -39,39 +38,11 @@
     }
    </section>
    <section>
-    @if (def.End is TargetReached target)
-    {
-      <div class="label spaced"><span>@L["Setup.PlayTo"]</span></div>
-      <div class="seg">
-        @foreach (var v in target.Options)
-        {
-          <button class="@(v == _target ? "on" : "")" @onclick="() => _target = v">@v</button>
-        }
-      </div>
-      <p class="hint">@t["Setup.TargetExplain", _target]</p>
-    }
-    else if (def.End is FixedRounds fixedRounds)
-    {
-      var players = Math.Max(def.MinPlayers, _players.Count);
-      <div class="label spaced"><span>@L["Setup.Rounds"]</span><span>@fixedRounds.RoundsFor(players)</span></div>
-      <p class="hint">@t["Setup.RoundsExplain", fixedRounds.RoundsFor(players), players]</p>
-    }
-
-    @if (def.HouseRules.Count > 0)
-    {
-      <div class="label spaced"><span>@L["Setup.HouseRules"]</span></div>
-      @foreach (var rule in def.HouseRules)
-      {
-        <label class="toggle">
-          <input type="checkbox" checked="@_options.Contains(rule.Key)" @onchange="() => Toggle(rule.Key)" />
-          <span>@t[$"HouseRule.{rule.Key}"]</span>
-        </label>
-      }
-    }
+    <GameSettingsEditor Game="def" Initial="_initial" PlayerCount="_players.Count" Changed="s => _settings = s" />
    </section>
   </div>
   <footer class="footer">
-    <button class="btn" disabled="@(_players.Count < def.MinPlayers)" @onclick="Start">@L["Setup.Start"]</button>
+    <button class="btn" disabled="@(_players.Count < def.MinPlayers || _settings is null)" @onclick="Start">@L["Setup.Start"]</button>
   </footer>
  </Themed>
 }
@@ -85,10 +56,9 @@
 
     private GameDefinition? _def;
     private readonly List<Player> _players = [];
-    private readonly HashSet<string> _options = [];
+    private GameSettings? _initial, _settings; // _settings is null while the own limit isn't valid
     private List<string> _allRecent = [];
     private string _newName = "";
-    private int _target;
 
     private bool CanAdd => _def is not null && !string.IsNullOrWhiteSpace(_newName) && _players.Count < _def.MaxPlayers;
     private IEnumerable<string> Recent =>
@@ -98,7 +68,7 @@
     {
         _def = GameCatalog.Find(GameId);
         if (_def is null) { Nav.NavigateTo("", replace: true); return; }
-        _target = _def.DefaultSettings().TargetScore;
+        _initial = _settings = _def.DefaultSettings();
         var all = await Store.GetAllAsync();
         // Players of this game first, then everyone else.
         _allRecent = all.OrderByDescending(s => s.GameId == GameId)
@@ -123,15 +93,10 @@
 
     private void Remove(Player p) => _players.Remove(p);
 
-    private void Toggle(string key)
-    {
-        if (!_options.Remove(key)) _options.Add(key);
-    }
-
     private async Task Start()
     {
-        if (_def is null) return;
-        var session = SessionEngine.NewSession(_def, _players, new GameSettings { TargetScore = _target, Options = [.. _options] });
+        if (_def is null || _settings is null) return;
+        var session = SessionEngine.NewSession(_def, _players, _settings);
         await Store.SaveAsync(session);
         Nav.NavigateTo($"session/{session.Id}/round", replace: true); // Back goes home, not to setup
     }

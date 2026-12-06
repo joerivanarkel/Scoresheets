@@ -13,6 +13,32 @@ public static class SessionEngine
         return session;
     }
 
+    /// <summary>
+    /// Changes the limit and house rules for the rest of the session. The current game takes them too while it
+    /// hasn't started (no rounds, no bids entered); a started game keeps its own settings, so its result never changes.
+    /// Returns true when the current game changed as well.
+    /// </summary>
+    public static bool ChangeSettings(Session session, GameSettings settings)
+    {
+        var def = GameCatalog.Get(session.GameId);
+        if (!def.IsValidTarget(settings.TargetScore))
+            throw new ArgumentException($"{settings.TargetScore} is not a valid limit for {def.Name}.");
+        session.Settings = settings;
+        if (session.CurrentGame is { } g && NotStarted(g))
+        {
+            g.Settings = settings;
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>True for a game without rounds or pending bids: its settings can still change.</summary>
+    public static bool NotStarted(Game g) => g.Rounds.Count == 0 && g.Pending is null;
+
+    /// <summary>The number of the first game that new settings apply to.</summary>
+    public static int SettingsApplyFrom(Session session) =>
+        session.CurrentGame is { } g && NotStarted(g) ? g.Number : session.Games.Count + 1;
+
     /// <summary>Returns the game in progress, or starts a new one with the session's players.</summary>
     public static Game StartNextGame(Session session)
     {

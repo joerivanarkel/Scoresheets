@@ -135,11 +135,12 @@ Home ──pick a game──▶ Setup ──Start──▶ Enter round ──Sav
 | Screen | Purpose |
 |---|---|
 | **Home** | The running session of each game (wins so far, **Continue game / Next game**), the **game picker** (icon, tagline, player range), and earlier sessions. Picking a game that has a running session asks to end it first: one running session per game. |
-| **Setup** | Add players within the game's range (recent names one tap away), then the limit (target games), the number of rounds (Wizard) and any house rules. |
+| **Setup** | Add players within the game's range (recent names one tap away), then the limit (target games: the fixed choices or **Own…** within the game's range), the number of rounds (Wizard) and any house rules. |
 | **Enter round** | One field per player per typed value, plus the game's quick button (**Bust**, **0 · clean**, **0 · out**). The keyboard opens on the first empty field and *Next* jumps on. Two-step games (Wizard) first take the bids, showing over/underbid, save them, then take the tricks and show each round score as you type. |
 | **Standings** | Totals ranked best first (👑), this round's score coloured good/bad for the game's direction, and a bar per player: amber-to-red toward the limit (lowest wins), a progress bar toward the target (highest wins), or one round-progress bar (fixed rounds). Shows "Ben is 9 away from 66", "Anna needs 40 more to reach 200" or "Round 7 of 15 played", *Edit round n*, *All rounds* (heatmap: green good, red bad) and the **insights** from `GameStats.Insights`. |
 | **Result** | Winner with margin and the round from which they led for good, a **line chart of each player's total per round** (dashed limit line; below 0 when totals are negative), the final ranking, **awards**, **stats per player** (average, the game's columns, spread), the round heatmap and the session's win tally. **Next game** starts game n+1 with the same players. |
-| **Session** | Games won per player, a chart of wins per game, session stats (wins, average place, points, longest win streak, the game's rate such as bust % or exact bids %), the list of games, **End session**. |
+| **Session** | Games won per player, a chart of wins per game, session stats (wins, average place, points, longest win streak, the game's rate such as bust % or exact bids %), the list of games (with each game's limit when they differ), **Settings**, **End session**. |
+| **Settings** | The limit and house rules of the session, changeable between games (also linked from the result of the last game). `SessionEngine.ChangeSettings` stores them for the following games and also applies them to the current game if it has no rounds yet; a game that has started keeps its own copy, so its result never changes. |
 
 Routes (relative to the base URL, so they also work under `/<repository>/` on GitHub Pages):
 
@@ -151,6 +152,7 @@ Routes (relative to the base URL, so they also work under `/<repository>/` on Gi
 | Standings | `/session/{id}/standings` |
 | Result | `/session/{id}/result` · older game: `/session/{id}/result/{game}` |
 | Session | `/session/{id}` |
+| Settings | `/session/{id}/settings` |
 
 The score loop navigates with `replace: true` (enter round ⇄ standings), so it never grows the history: Android's back button and the browser's back button both go straight home.
 

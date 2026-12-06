@@ -44,7 +44,16 @@ require('fs').mkdirSync(out, { recursive: true });
       if (await dialog.count()) await dialog.click();
       await page.locator('.add input').waitFor();
       for (const n of players) { await page.locator('.add input').fill(n); await page.keyboard.press('Enter'); }
-      if (target) await page.locator('.seg button', { hasText: String(target) }).click();
+      if (target?.own) {
+        // Own limit: a value out of range is refused, a valid one is explained
+        await page.locator('.seg button', { hasText: 'Own' }).click();
+        const own = page.locator('.add.custom input');
+        await own.fill(String(target.bad));
+        assert(await page.locator('.footer .btn').isDisabled(), `${game}: start disabled for ${target.bad}`);
+        assert(await has(`from ${target.min} to ${target.max}`), `${game}: own range shown`);
+        await own.fill(String(target.own));
+        assert(await has(`reaches ${target.own}.`), `${game}: own limit explained`);
+      } else if (target) await page.locator('.seg button', { hasText: String(target) }).click();
       await shot(`${game}-setup`);
       await checkPaper(game);
       await page.locator('.footer .btn').click();
@@ -126,12 +135,13 @@ require('fs').mkdirSync(out, { recursive: true });
     await shot('Flip 7-result');
     await home();
 
-    // ---- Slingz: lowest wins at 40, "out" button
-    await startGame('Slingz', ['Anna', 'Ben'], 40);
+    // ---- Slingz: lowest wins at an own limit of 25, "out" button; then 30 from game 2 via Settings
+    await startGame('Slingz', ['Anna', 'Ben'], { own: 25, bad: 5, min: 10, max: 200 });
     await fill(['q', 12]);
     assert(await has('out'), 'slingz quick label');
     await save();
     await page.locator('.rank').first().waitFor();
+    assert(await has('away from 25'), 'slingz: own limit in standings');
     await nextRound();
     await fill([51, 0]); await save();
     assert((await error()).includes('0 to 50'), 'slingz: 51 rejected');
@@ -140,6 +150,25 @@ require('fs').mkdirSync(out, { recursive: true });
     assert((await page.locator('.winner .name').innerText()).startsWith('Anna'), 'slingz: Anna wins');
     assert(await has('bolts'), 'slingz unit');
     await shot('Slingz-result');
+    await page.locator('.links a', { hasText: 'Change settings' }).click();
+    await page.locator('.seg').waitFor();
+    assert(await has('apply from game 2'), 'settings: applies from game 2');
+    assert(await page.locator('.add.custom input').inputValue() === '25', 'settings: own 25 prefilled');
+    await checkPaper('Slingz');
+    await page.locator('.seg button', { hasText: '30' }).click();
+    await shot('Slingz-settings');
+    await page.locator('.footer .btn', { hasText: 'Save' }).click();
+    await page.locator('.winner').waitFor();
+    await page.locator('.footer .btn', { hasText: 'Next game' }).click();
+    await page.locator('.entry').first().waitFor();
+    await fill([5, 'q']); await save();
+    await page.locator('.rank').first().waitFor();
+    assert(await has('away from 30'), 'slingz game 2: new limit');
+    await page.goto(base); await page.locator('.games').waitFor();
+    await page.locator('.current-head', { hasText: 'Slingz' }).click();
+    await page.locator('.list-row').first().waitFor();
+    assert(await has('to 30') && await has('to 25'), 'session: limit per game');
+    await shot('Slingz-session');
     await home();
 
     // ---- Wizard: bids, then tricks; fixed rounds; negative totals

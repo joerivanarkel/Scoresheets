@@ -34,7 +34,7 @@ The app has this as `Deck.BullHeads(card)`, and a unit test checks that the deck
 - After every round, add each player's round score to their running total.
 - The game ends **after the round in which at least one player has 66 or more**.
 - The **lowest total wins**. A tie for the lowest total is a **shared win**; there is no extra round.
-- Players may agree on another limit before starting. The app offers **50 / 66 / 100** and defaults to 66.
+- Players may agree on another limit before starting. The app offers **50 / 66 / 100** and defaults to 66. **Own…** takes any limit from 10 to 500.
 
 ## What the app checks when you enter a round
 

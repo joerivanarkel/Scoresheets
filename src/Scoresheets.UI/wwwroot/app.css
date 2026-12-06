@@ -81,6 +81,9 @@ a{color:inherit;text-decoration:none}
 .player-row{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:7px;font-weight:700}
 .player-row .x{margin-left:auto;border:0;background:none;color:var(--faded);font-size:15px;cursor:pointer;padding:0 4px}
 .add{display:flex;gap:8px}
+.add.custom{margin-top:8px;max-width:160px}
+.warn-text{color:var(--warn-ink)}
+.label .linkbtn{font-size:11px;letter-spacing:.08em}
 .text{flex:1;min-width:0;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:11px 12px;outline:none}
 .text:focus{border-color:var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}

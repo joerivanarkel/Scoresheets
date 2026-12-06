@@ -15,7 +15,7 @@ public sealed class SlingzGame : PenaltyGame
     public override string OnAccent => "#FFFFFF";
     public override int MinPlayers => 2;
     public override int MaxPlayers => 8;
-    public override EndCondition End { get; } = new TargetReached([30, 40, 50], 40);
+    public override EndCondition End { get; } = new TargetReached([30, 40, 50], 40, 10, 200);
     public override IReadOnlyList<InputField> Fields { get; } = [Score(50, new QuickValue(0, "Round.Quick"))];
     public override int RollMax => 2;
     public override int ColdMin => 18;

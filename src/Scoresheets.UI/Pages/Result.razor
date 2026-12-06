@@ -74,6 +74,10 @@
       </div>
     }
 
+    @if (s.IsActive && g == s.CurrentGame && GameEngine.IsFinished(g))
+    {
+      <div class="links"><a href="@($"session/{s.Id}/settings")">@L["Result.ChangeSettings"]</a></div>
+    }
     <div class="sessionstrip">
       @SessionLine(s)
     </div>

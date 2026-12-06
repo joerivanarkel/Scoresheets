@@ -15,7 +15,7 @@ A game is **a definition, texts, an icon, tests and a rules page**. The engine, 
    | `Palette` | `new GamePalette(deep, paper, sand, line, darkPaper, darkSand, darkLine)`: the frame and result banner, the page, chips and buttons, borders, and the last three again for dark mode (dark, tinted with the game's hue). Pick a hue that matches the icon; the page colour must differ from every other game's (a test checks). |
    | `MinPlayers`, `MaxPlayers` | Player range for setup. |
    | `Direction`, `Tie` | `HigherWins` / `LowerWins`; `SharedWin` or `PlayAnotherRound`. |
-   | `End` | `new TargetReached([options], default)` or `new FixedRounds(players => …)`. |
+   | `End` | `new TargetReached([options], default, min, max)`: the limit buttons, the default, and the range for an own limit or `new FixedRounds(players => …)`. |
    | `Fields` | What is typed per player per round. One score: `[Score(max, new QuickValue(0, "Round.Quick"))]`. Several: `[new("bid", 0, 20), new("tricks", 0, 20)]`. |
    | `Score(inputs, game, round)` | Round score from the inputs (default: the first input). |
    | `FieldMax`, `Validate`, `IsPlausibleRound` | Per-round limits, cross-player checks (return `new RoundError("Round.Key", args)`), and what a simulated round may look like for the win chance. |

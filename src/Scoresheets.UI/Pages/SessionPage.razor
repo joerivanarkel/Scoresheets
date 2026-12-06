@@ -43,13 +43,14 @@
     }
    </section>
    <section>
-    <div class="label spaced"><span>@L["Session.Games"]</span></div>
+    <div class="label spaced"><span>@L["Session.Games"]</span>@if (s.IsActive) { <a class="linkbtn" href="@($"session/{s.Id}/settings")">@L["Session.Settings"]</a> }</div>
+    @{ var showLimits = s.Games.Select(x => x.Settings.TargetScore).Distinct().Count() > 1; }
     @foreach (var g in Enumerable.Reverse(s.Games))
     {
       var finished = GameEngine.IsFinished(g);
       <a class="list-row" href="@(finished ? $"session/{s.Id}/result/{g.Number}" : $"session/{s.Id}/standings")">
         <span class="g">@g.Number</span>
-        <b>@GameLabel(g)</b>
+        <b>@GameLabel(g)@if (showLimits && def.End is TargetReached) { <span class="muted"> · @L["Session.PlayTo", g.Settings.TargetScore]</span> }</b>
         <span class="muted">@L.Plural("Rounds", g.Rounds.Count) ›</span>
       </a>
     }

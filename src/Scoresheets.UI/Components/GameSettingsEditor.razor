@@ -1,0 +1,123 @@
+@* The limit (fixed choices or your own) or the number of rounds, and the house rules. Used in setup and to change
+   the settings during a session. Reports the settings through Changed: null while the own limit isn't valid. *@
+@inherits LocalizedComponent
+
+@{ var t = L.For(Game.Id); }
+@if (Game.End is TargetReached target)
+{
+  <div class="label spaced"><span>@L["Setup.PlayTo"]</span></div>
+  <div class="seg">
+    @foreach (var v in target.Options)
+    {
+      <button class="@(!_custom && v == _target ? "on" : "")" @onclick="() => Pick(v)">@v</button>
+    }
+    <button class="@(_custom ? "on" : "")" @onclick="PickCustom">@L["Setup.Custom"]</button>
+  </div>
+  @if (_custom)
+  {
+    <div class="add custom">
+      <input class="text" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" aria-label="@L["Setup.Custom"]"
+             @bind="_customText" @bind:event="oninput" @bind:after="Report" @ref="_customInput" />
+    </div>
+  }
+  @if (Current is { } current)
+  {
+    <p class="hint">@t["Setup.TargetExplain", current.TargetScore]</p>
+  }
+  else
+  {
+    <p class="hint warn-text">@L["Setup.CustomRange", target.Min, target.Max]</p>
+  }
+}
+else if (Game.End is FixedRounds fixedRounds)
+{
+  var players = Math.Max(Game.MinPlayers, PlayerCount);
+  <div class="label spaced"><span>@L["Setup.Rounds"]</span><span>@fixedRounds.RoundsFor(players)</span></div>
+  <p class="hint">@t["Setup.RoundsExplain", fixedRounds.RoundsFor(players), players]</p>
+}
+
+@if (Game.HouseRules.Count > 0)
+{
+  <div class="label spaced"><span>@L["Setup.HouseRules"]</span></div>
+  @foreach (var rule in Game.HouseRules)
+  {
+    <label class="toggle">
+      <input type="checkbox" checked="@_options.Contains(rule.Key)" @onchange="() => Toggle(rule.Key)" />
+      <span>@t[$"HouseRule.{rule.Key}"]</span>
+    </label>
+  }
+}
+
+@code {
+    [Parameter, EditorRequired] public GameDefinition Game { get; set; } = default!;
+    [Parameter] public GameSettings? Initial { get; set; }
+    /// <summary>For games with a fixed number of rounds: shown as "20 rounds with 3 players".</summary>
+    [Parameter] public int PlayerCount { get; set; }
+    [Parameter] public EventCallback<GameSettings?> Changed { get; set; }
+
+    private int _target;
+    private bool _custom, _focus;
+    private string _customText = "";
+    private HashSet<string> _options = [];
+    private ElementReference _customInput;
+    private string? _loadedFor;
+
+    private int? CustomValue => int.TryParse(_customText, out var v) && Game.IsValidTarget(v) ? v : null;
+
+    protected override void OnParametersSet()
+    {
+        if (_loadedFor == Game.Id) return; // keep what the user typed
+        _loadedFor = Game.Id;
+        var s = Initial ?? Game.DefaultSettings();
+        _target = s.TargetScore;
+        _options = [.. s.Options];
+        _custom = Game.End is TargetReached t && !t.Options.Contains(_target);
+        _customText = _target.ToString();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focus) return;
+        _focus = false;
+        await _customInput.FocusAsync();
+    }
+
+    private Task Pick(int v)
+    {
+        _custom = false;
+        _target = v;
+        return Report();
+    }
+
+    private Task PickCustom()
+    {
+        if (!_custom) _customText = _target.ToString();
+        _custom = true;
+        _focus = true;
+        return Report();
+    }
+
+    private Task Toggle(string key)
+    {
+        if (!_options.Remove(key)) _options.Add(key);
+        return Report();
+    }
+
+    private Task Report() => Changed.InvokeAsync(Current);
+
+    /// <summary>The settings as they are now, or null while the own limit isn't valid.</summary>
+    public GameSettings? Current
+    {
+        get
+        {
+            var target = 0;
+            if (Game.End is TargetReached)
+            {
+                if (!_custom) target = _target;
+                else if (CustomValue is { } own) target = own;
+                else return null;
+            }
+            return new GameSettings { TargetScore = target, Options = [.. _options] };
+        }
+    }
+}
