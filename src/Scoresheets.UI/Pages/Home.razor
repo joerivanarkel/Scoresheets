@@ -2,6 +2,7 @@
 @inherits LocalizedComponent
 @inject SessionStore Store
 @inject NavigationManager Nav
+@inject IJSRuntime JS
 
 <div class="body home">
  <div class="cols">
@@ -17,7 +18,7 @@
     @foreach (var s in _active)
     {
       var def = GameCatalog.Get(s.GameId);
-      <Themed Game="def">
+      <Themed Game="def" Page="false">
         <div class="card current">
           <a class="current-head" href="@($"session/{s.Id}")">
             <GameIcon Game="def" Size="36" />
@@ -34,7 +35,7 @@
   <div class="games">
     @foreach (var def in GameCatalog.All)
     {
-      <Themed Game="def">
+      <Themed Game="def" Page="false">
         <button class="game-tile" @onclick="() => NewSession(def)">
           <GameIcon Game="def" Size="52" />
           <span class="gt-text">
@@ -78,6 +79,10 @@
         _active = all.Where(s => s.IsActive).ToList();
         _earlier = all.Where(s => !s.IsActive).ToList();
     }
+
+    // The picker shows every game, so the page itself takes the app's neutral colours.
+    protected override Task OnAfterRenderAsync(bool firstRender) =>
+        firstRender ? Theme.ApplyAsync(JS, Theme.Neutral) : Task.CompletedTask;
 
     private static bool HasOpenGame(Session s) => s.CurrentGame is { } g && !GameEngine.IsFinished(g);
 

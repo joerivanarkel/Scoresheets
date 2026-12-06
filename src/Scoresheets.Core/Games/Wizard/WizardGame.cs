@@ -20,6 +20,7 @@ public sealed class WizardGame : GameDefinition
     public override string Id => GameId;
     public override string Name => "Wizard";
     public override string Accent => "#2F7DE1";
+    public override GamePalette Palette { get; } = new("#10203F", "#F2F6FD", "#DDE8F8", "#D0DCEF");
     public override string OnAccent => "#FFFFFF";
     public override int MinPlayers => 3;
     public override int MaxPlayers => 6;

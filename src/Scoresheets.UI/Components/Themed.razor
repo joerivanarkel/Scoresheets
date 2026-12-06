@@ -1,7 +1,19 @@
-@* Sets the game's accent colour as CSS variables for everything inside. display:contents keeps the page layout as is. *@
-<div class="themed" style="--accent:@Game.Accent;--on-accent:@Game.OnAccent">@ChildContent</div>
+@* Sets the game's colours as CSS variables for everything inside (display:contents keeps the page layout as is).
+   With Page="true" (the default) the whole page follows: frame, page background and the browser bar. *@
+@inject IJSRuntime JS
+<div class="themed" style="@Theme.Style(Theme.Vars(Game))">@ChildContent</div>
 
 @code {
     [Parameter, EditorRequired] public GameDefinition Game { get; set; } = default!;
+    [Parameter] public bool Page { get; set; } = true;
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string? _applied;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!Page || _applied == Game.Id) return;
+        _applied = Game.Id;
+        await Theme.ApplyAsync(JS, Theme.Vars(Game));
+    }
 }

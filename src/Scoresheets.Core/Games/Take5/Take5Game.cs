@@ -12,6 +12,7 @@ public sealed class Take5Game : PenaltyGame
     public override string Id => GameId;
     public override string Name => "Take 5";
     public override string Accent => "#F2B33D";
+    public override GamePalette Palette { get; } = new("#0E3B2E", "#FFF8EC", "#F1E5CF", "#E8DCC6");
     public override int MinPlayers => 2;
     public override int MaxPlayers => 10;
     public override EndCondition End { get; } = new TargetReached([50, 66, 100], 66);

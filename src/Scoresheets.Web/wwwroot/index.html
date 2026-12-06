@@ -22,6 +22,11 @@
   <div id="app"><div class="loading"><span>SCORE</span>SHEETS</div></div>
   <script>
     // Keys in localStorage that start with a prefix (used by LocalStorageKeyValueStore).
+    // The current game's colours on the whole page (see Theme.cs): CSS variables on <html> and the browser bar colour.
+    window.scoresheetsTheme = vars => {
+      for (const [k, v] of Object.entries(vars)) document.documentElement.style.setProperty(k, v);
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', vars['--deep']);
+    };
     window.scoresheetsKeys = p => Object.keys(localStorage).filter(k => k.startsWith(p));
   </script>
   <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>

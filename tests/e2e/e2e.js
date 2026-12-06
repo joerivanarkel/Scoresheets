@@ -9,6 +9,9 @@ const base = process.argv[3] || 'http://localhost:8765/';
 const only = process.env.SIZES ? process.env.SIZES.split(',') : null;
 const sizes = [[390, 844, 'phone'], [820, 1180, 'tablet'], [1440, 900, 'desktop']].filter(s => !only || only.includes(s[2]));
 const assert = (c, m) => { if (!c) throw new Error('ASSERT: ' + m); };
+// Page colour (GamePalette.Paper) per game, and the neutral one on home.
+const paper = { 'Flip 7': '#FFF4F1', 'Take 5': '#FFF8EC', 'Slingz': '#F7F4FF', 'Wizard': '#F2F6FD', home: '#FAF7F2' };
+const rgb = hex => `rgb(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
 require('fs').mkdirSync(out, { recursive: true });
 
 (async () => {
@@ -21,10 +24,18 @@ require('fs').mkdirSync(out, { recursive: true });
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => { if (m.type() === 'error' && process.env.DEBUG) console.log('ERR at', page.url(), m.text().slice(0, 120)); });
     const shot = f => page.screenshot({ path: `${out}/${name}-${f}.png`, fullPage: true });
+    /** Waits for the colour transition, then checks the page background. */
+    const checkPaper = async key => {
+      const want = rgb(paper[key]);
+      await page.waitForFunction(w => getComputedStyle(document.querySelector('.app')).backgroundColor === w, want, { timeout: 5000 })
+        .catch(() => {});
+      const got = await page.evaluate(() => getComputedStyle(document.querySelector('.app')).backgroundColor);
+      assert(got === want, `${key}: page colour ${got}, expected ${want}`);
+    };
     const body = async () => (await page.locator('body').innerText()).toLowerCase();
     const has = async s => (await body()).includes(s.toLowerCase());
     const save = () => page.locator('.footer .btn').last().click();
-    const home = async () => { await page.goto(base); await page.locator('.games').waitFor(); };
+    const home = async () => { await page.goto(base); await page.locator('.games').waitFor(); await checkPaper('home'); };
 
     const startGame = async (game, players, target) => {
       await page.locator('.game-tile', { hasText: game }).click();
@@ -34,8 +45,10 @@ require('fs').mkdirSync(out, { recursive: true });
       for (const n of players) { await page.locator('.add input').fill(n); await page.keyboard.press('Enter'); }
       if (target) await page.locator('.seg button', { hasText: String(target) }).click();
       await shot(`${game}-setup`);
+      await checkPaper(game);
       await page.locator('.footer .btn').click();
       await page.locator('.entry').first().waitFor();
+      await checkPaper(game);
     };
     /** Fills one value per shown field per player, in order; 'q' taps the quick button. */
     const fill = async values => {
@@ -59,6 +72,7 @@ require('fs').mkdirSync(out, { recursive: true });
     await page.goto(base);
     await page.locator('.games').waitFor();
     assert(await page.locator('.game-tile').count() === 4, 'four games');
+    await checkPaper('home');
     await shot('home-empty');
     await page.locator('.lang button', { hasText: 'NL' }).click();
     assert(await has('Begin een spel'), 'NL home');

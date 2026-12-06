@@ -18,6 +18,7 @@ public sealed class Flip7Game : GameDefinition
     public override string Id => GameId;
     public override string Name => "Flip 7";
     public override string Accent => "#FF5A4E";
+    public override GamePalette Palette { get; } = new("#0F1B2D", "#FFF4F1", "#FBE1DA", "#F2D3CB");
     public override string OnAccent => "#FFFFFF";
     public override int MinPlayers => 3;
     public override int MaxPlayers => 18;

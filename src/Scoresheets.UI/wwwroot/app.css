@@ -1,21 +1,21 @@
 /* Scoresheets: shared by the Android app and the website. Mobile first; tablet and desktop layouts at the end.
    Each game sets --accent / --on-accent through <Themed>; everything else is shared. */
 :root{
-  --deep:#1d2433; --cream:#fff8ec; --ink:#1d2433; --muted:#6b7386; --line:#e8dcc6; --sand:#f1e5cf;
+  --deep:#1d2433; --cream:#faf7f2; --ink:#1d2433; --muted:#6b7386; --line:#e2dbcf; --sand:#ece6dc;
   --amber:#f2b33d; --accent:#f2b33d; --on-accent:#1d2433; --red:#e5484d; --green:#2ea05a; --gold:#f2b33d; --faded:#c8bda8;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--deep)}
+html,body{margin:0;height:100%;background:var(--deep);transition:background-color .25s}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);font-size:15px}
 button,input{font:inherit;color:inherit}
 a{color:inherit;text-decoration:none}
 
-.app{max-width:520px;margin:0 auto;min-height:100dvh;background:var(--cream);display:flex;flex-direction:column}
+.app{max-width:520px;margin:0 auto;min-height:100dvh;background:var(--cream);display:flex;flex-direction:column;transition:background-color .25s}
 .body{flex:1;padding:0 14px 12px}
 .footer{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 14px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--cream) 25%)}
 
 /* app bar */
-.appbar{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;position:sticky;top:0;background:var(--cream);z-index:2}
+.appbar{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;position:sticky;top:0;background:var(--cream);z-index:2;transition:background-color .25s}
 .appbar h1{font-size:19px;margin:0;flex:1;outline:none}
 .appbar .sub{font-size:12px;color:var(--muted);font-weight:600}
 .icon{width:34px;height:34px;border-radius:50%;border:0;background:var(--sand);font-size:15px;cursor:pointer}
@@ -75,7 +75,7 @@ a{color:inherit;text-decoration:none}
 .entry .who{min-width:0;flex:1}
 .entry .nm{font-weight:800;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .entry .tot{font-size:12px;color:var(--muted);font-weight:600}
-.entry .field{width:92px;height:50px;border-radius:11px;border:1.5px solid var(--line);background:#fffdf8;text-align:right;padding:0 12px;font-size:25px;font-weight:900;outline:none;font-variant-numeric:tabular-nums}
+.entry .field{width:92px;height:50px;border-radius:11px;border:1.5px solid var(--line);background:color-mix(in srgb,var(--cream),#fff 60%);text-align:right;padding:0 12px;font-size:25px;font-weight:900;outline:none;font-variant-numeric:tabular-nums}
 .entry .field:focus{border:2px solid var(--ink);background:#fff}
 .entry .field::placeholder{color:var(--faded)}
 .cleanbtn{width:54px;height:50px;border:0;border-radius:11px;background:var(--sand);font-size:10.5px;font-weight:800;color:var(--muted);line-height:1.1;cursor:pointer}
@@ -92,7 +92,7 @@ a{color:inherit;text-decoration:none}
 .rank .gain.bad{color:var(--red)}
 .rank .gain.good{color:var(--green)}
 .rank.lead{border:2px solid var(--green);background:#f3fbf5}
-.track{flex:1;height:7px;border-radius:4px;background:#efe3cc;overflow:hidden;position:relative}
+.track{flex:1;height:7px;border-radius:4px;background:var(--sand);overflow:hidden;position:relative}
 .track.danger{box-shadow:inset -3px 0 0 var(--red)}
 .track.goal{box-shadow:inset -3px 0 0 var(--green)}
 .roundbar{display:flex;margin:0 2px 10px}
@@ -112,7 +112,7 @@ a{color:inherit;text-decoration:none}
 .winner .pts{color:var(--amber);font-weight:800;font-size:13px}
 .chartbox{background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px 6px 6px;margin-top:10px}
 .chart{width:100%;display:block}
-.chart .grid{stroke:#efe3cc}
+.chart .grid{stroke:var(--line)}
 .chart .grid.zero{stroke:var(--faded);stroke-width:1.2}
 .chart .axis{font-size:9px;fill:var(--muted)}
 .chart .target{stroke:var(--red);stroke-dasharray:4 3;stroke-width:1.2}
@@ -127,7 +127,7 @@ a{color:inherit;text-decoration:none}
 .sessionstrip{margin-top:10px;background:#fff2c2;border-radius:12px;padding:8px 12px;font-size:12.5px;font-weight:700;color:#7a5b00}
 
 /* dialog */
-.dialog-backdrop{position:fixed;inset:0;background:rgba(29,36,51,.5);display:grid;place-items:center;padding:24px;z-index:10}
+.dialog-backdrop{position:fixed;inset:0;background:color-mix(in srgb,var(--deep) 55%,transparent);display:grid;place-items:center;padding:24px;z-index:10}
 .dialog{background:var(--cream);border-radius:18px;padding:18px;max-width:360px;width:100%}
 .dialog p{margin:0 0 16px;font-weight:600;line-height:1.45}
 .dialog .row{display:flex;gap:8px}
@@ -144,7 +144,7 @@ a{color:inherit;text-decoration:none}
 @media (hover:hover){
   .btn:not(:disabled):hover{filter:brightness(1.06)}
   .btn.secondary:not(:disabled):hover{filter:brightness(.96)}
-  .card:hover,.list-row:hover{background:#fffdf8}
+  .card:hover,.list-row:hover{background:color-mix(in srgb,var(--cream),#fff 50%)}
   .list-row:hover b{text-decoration:underline}
   .chip:hover,.icon:hover,.cleanbtn:hover{filter:brightness(.95)}
   .linkbtn:hover,.links a:hover{color:var(--ink)}
@@ -162,7 +162,7 @@ a{color:inherit;text-decoration:none}
 
 /* desktop: framed app, two columns, buttons at the end of the content */
 @media (min-width:1000px){
-  html{background:var(--deep) radial-gradient(circle at 20% 0,#2f3a55,var(--deep) 60%) fixed}
+  html{background:var(--deep) radial-gradient(circle at 20% 0,color-mix(in srgb,var(--deep),#fff 14%),var(--deep) 60%) fixed}
   body{background:none}
   body{font-size:16px}
   .app{max-width:1120px;min-height:calc(100dvh - 64px);margin:32px auto;border-radius:24px;box-shadow:0 30px 80px rgba(0,0,0,.35);overflow:clip}
@@ -240,7 +240,7 @@ a{color:inherit;text-decoration:none}
 .award .who{display:flex;align-items:center;gap:6px;font-weight:800;margin-top:4px}
 .award .who .dot{width:9px;height:9px}
 .award .d{color:var(--muted);font-size:12px;font-weight:600;margin-top:2px}
-.winner .decide{color:#cfe3da;font-size:12.5px;font-weight:700;margin-top:2px}
+.winner .decide{color:color-mix(in srgb,#fff 78%,var(--deep));font-size:12.5px;font-weight:700;margin-top:2px}
 
 @media (min-width:1000px){
   .side{margin-top:0}
@@ -258,11 +258,11 @@ a{color:inherit;text-decoration:none}
 .themed{display:contents}
 .gicon{display:block;flex:none;border-radius:22%}
 .games{display:grid;gap:8px}
-.game-tile{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:14px;padding:10px 12px;cursor:pointer}
+.game-tile{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--cream);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:14px;padding:10px 12px;cursor:pointer}
 .game-tile .gt-text{display:flex;flex-direction:column;gap:1px;min-width:0}
 .game-tile b{font-size:17px}
 .game-tile .gt-text>span:not(.muted){font-size:13px;font-weight:600}
-.card.current{border-left:6px solid var(--accent);margin-bottom:10px}
+.card.current{border-left:6px solid var(--accent);margin-bottom:10px;background:var(--cream)}
 .current-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .current-head>span{display:flex;flex-direction:column}
 .current-head b{font-size:16px}
@@ -273,7 +273,7 @@ a{color:inherit;text-decoration:none}
 .note.status{background:#fff;border:1px solid var(--line);color:var(--ink);margin:0 0 8px}
 .toggle{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-weight:700;font-size:14px;cursor:pointer}
 .toggle input{width:20px;height:20px;accent-color:var(--accent);flex:none}
-@media (hover:hover){ .game-tile:hover{background:#fffdf8} .game-tile:hover b{text-decoration:underline} }
+@media (hover:hover){ .game-tile:hover{background:color-mix(in srgb,var(--cream),#fff 40%)} .game-tile:hover b{text-decoration:underline} }
 @media (min-width:700px){ .games{grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media (min-width:1000px){
   .home .cols{align-items:start}

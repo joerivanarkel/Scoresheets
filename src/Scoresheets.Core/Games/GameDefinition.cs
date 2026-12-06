@@ -43,6 +43,16 @@ public sealed record Award(string Kind, string Title, Player Player, string Deta
 /// <summary>An extra column in the "stats per player" table.</summary>
 public sealed record StatColumn(string HeaderKey, Func<Game, Guid, GameTexts, string> Value);
 
+/// <summary>
+/// A game's colours: <paramref name="Deep"/> for the frame and the result banner, <paramref name="Paper"/> for the page,
+/// <paramref name="Sand"/> for chips and secondary buttons, <paramref name="Line"/> for borders.
+/// </summary>
+public sealed record GamePalette(string Deep, string Paper, string Sand, string Line)
+{
+    /// <summary>The app's own colours, used on the home screen.</summary>
+    public static readonly GamePalette Neutral = new("#1D2433", "#FAF7F2", "#ECE6DC", "#E2DBCF");
+}
+
 /// <summary>A house rule that can be switched on in setup.</summary>
 public sealed record HouseRule(string Key);
 
@@ -60,6 +70,8 @@ public abstract class GameDefinition
     public abstract string Accent { get; }
     /// <summary>Text colour on top of <see cref="Accent"/>.</summary>
     public virtual string OnAccent => "#1D2433";
+    /// <summary>Page, frame and border colours for this game's screens.</summary>
+    public virtual GamePalette Palette => GamePalette.Neutral;
 
     public abstract int MinPlayers { get; }
     public abstract int MaxPlayers { get; }
