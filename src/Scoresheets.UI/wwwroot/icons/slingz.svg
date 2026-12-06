@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#1E1838"/>
+  <g transform="rotate(8 256 256)">
+    <rect x="186" y="150" width="180" height="224" rx="26" fill="#4B3A99"/>
+  </g>
+  <g transform="rotate(-8 256 256)">
+    <rect x="146" y="136" width="200" height="244" rx="28" fill="#7C5CFF"/>
+    <!-- lightning bolt: paths only, the MAUI icon generator does not render text -->
+    <path d="M268 166L196 272H246L224 352L300 238H252Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
+  </g>
+</svg>

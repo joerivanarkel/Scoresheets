@@ -5,12 +5,17 @@
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 
-@if (_game is not null)
+@if (_game is not null && _def is { } def)
 {
-  <AppBar Title="@(_editing ? L["Round.EditTitle", EditRound] : L["Round.Title", _game.Rounds.Count + 1])"
-          Subtitle="@L["Common.Game", _game.Number]" Icon="AppBar.Kind.Close" />
+  var t = T;
+  <Themed Game="def">
+  <AppBar Title="@Title" Subtitle="@L["Common.Game", _game.Number]" Icon="AppBar.Kind.Close" />
   <div class="body">
-    <p class="hint">@L["Round.Hint"]</p>
+    <p class="hint">@t["Round.Hint"]</p>
+    @if (_step == Step.First)
+    {
+      <div class="note status">@BidStatus()</div>
+    }
     <div class="entries">
     @for (var i = 0; i < _rows.Count; i++)
     {
@@ -20,110 +25,252 @@
         <i class="dot" style="background:@row.Player.ColorHex"></i>
         <div class="who">
           <div class="nm">@row.Player.Name</div>
-          <div class="tot">@L["Round.Total", row.Total]</div>
+          <div class="tot">@RowInfo(row)</div>
         </div>
-        <input class="field" type="text" aria-label="@($"{row.Player.Name}: {L["Round.Heads"]}")" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="–"
-               autocomplete="off" enterkeyhint="@(idx == _rows.Count - 1 ? "done" : "next")"
-               @bind="row.Text" @bind:event="oninput" @ref="_inputs[idx]" @onkeydown="e => OnKey(e, idx)" />
-        <button class="cleanbtn @(row.IsClean ? "on" : "")" title="@CleanLabel" aria-label="@($"{row.Player.Name}: {CleanLabel}")" @onclick="row.SetClean"><b>0</b><br />@L["Round.Clean"]</button>
+        @foreach (var f in Shown)
+        {
+          var fi = f;
+          var field = def.Fields[fi];
+          <label class="fieldbox @(Shown.Count > 1 ? "multi" : "")" @key="fi">
+            @if (Shown.Count > 1 || def.Fields.Count > 1) { <span class="flabel">@t[$"Round.{field.Key}"]</span> }
+            <input class="field" type="text" aria-label="@($"{row.Player.Name}: {FieldName(field)}")" inputmode="numeric" pattern="[0-9]*"
+                   maxlength="@MaxLength(field)" placeholder="–" autocomplete="off"
+                   enterkeyhint="@(idx == _rows.Count - 1 && fi == Shown[^1] ? "done" : "next")"
+                   @bind="row.Texts[fi]" @bind:event="oninput" @ref="_inputs[idx * def.Fields.Count + fi]" @onkeydown="e => OnKey(e, idx, fi)" />
+          </label>
+          @if (field.Quick is { } quick && Shown.Count == 1)
+          {
+            var label = $"{quick.Value} · {t[quick.LabelKey]}";
+            <button class="cleanbtn @(row.Texts[fi] == quick.Value.ToString() ? "on" : "")" title="@label" aria-label="@($"{row.Player.Name}: {label}")"
+                    @onclick="() => row.Texts[fi] = quick.Value.ToString()"><b>@quick.Value</b><br />@t[quick.LabelKey]</button>
+          }
+        }
       </div>
     }
     </div>
     @if (_error is not null) { <div class="note warn">@_error</div> }
+    @if (_step == Step.Rest)
+    {
+      <div class="links"><button class="linkbtn" @onclick="EditFirst">@t["Round.EditBids"]</button></div>
+    }
   </div>
   <footer class="footer">
-    <button class="btn dark" @onclick="Save">@L["Round.Save"]</button>
+    <button class="btn dark" @onclick="Save">@(_step == Step.First ? t["Round.SaveBids"] : t["Round.Save"])</button>
   </footer>
+  </Themed>
 }
 
 @code {
     [Parameter] public Guid SessionId { get; set; }
     [Parameter] public int EditRound { get; set; } // 0 = new round
 
-    private sealed class Row(Player player, int total)
+    /// <summary>All fields at once; or, for two-step games, the first field (bids) and then the rest (tricks).</summary>
+    private enum Step { All, First, Rest }
+
+    private sealed class Row(Player player, int total, int fields)
     {
         public Player Player { get; } = player;
         public int Total { get; } = total;
-        public string Text { get; set; } = "";
-        public bool IsClean => Text == "0";
-        public void SetClean() => Text = "0";
-        public int? Value => int.TryParse(Text, out var v) && GameEngine.IsValidScore(v) ? v : null;
+        public string[] Texts { get; } = Enumerable.Repeat("", fields).ToArray();
     }
-
-    private string CleanLabel => $"0 · {L["Round.Clean"]}";
 
     private Session? _session;
     private Game? _game;
+    private GameDefinition? _def;
     private List<Row> _rows = [];
     private ElementReference[] _inputs = [];
+    private Step _step;
     private bool _editing, _focused;
     private string? _error;
+
+    private GameTexts T => L.For(_def!.Id);
+    private int RoundNumber => _editing ? EditRound : _game!.Rounds.Count + 1;
+
+    /// <summary>Field indexes shown in the current step.</summary>
+    private List<int> Shown => _step switch
+    {
+        Step.First => [0],
+        Step.Rest => Enumerable.Range(1, _def!.Fields.Count - 1).ToList(),
+        _ => Enumerable.Range(0, _def!.Fields.Count).ToList()
+    };
+
+    private string Title => _step switch
+    {
+        Step.First => T["Round.BidsTitle", RoundNumber],
+        Step.Rest => T["Round.TricksTitle", RoundNumber],
+        _ => _editing ? L["Round.EditTitle", EditRound] : L["Round.Title", RoundNumber]
+    };
 
     protected override async Task OnParametersSetAsync()
     {
         _session = await Store.GetAsync(SessionId);
         _game = _session?.CurrentGame;
         if (_game is null) return;
+        _def = GameEngine.Definition(_game);
 
         var existing = _game.Rounds.FirstOrDefault(r => r.Number == EditRound);
         _editing = existing is not null;
+        _step = !_def.TwoStepEntry || _editing ? Step.All : _game.Pending is null ? Step.First : Step.Rest;
+
         // When editing round n, show the totals from before that round.
         var totals = GameEngine.Totals(_game, _editing ? EditRound - 1 : null);
-        _rows = _game.Players.Select(p => new Row(p, totals[p.Id])
+        _rows = _game.Players.Select(p =>
         {
-            Text = existing?.Scores.TryGetValue(p.Id, out var s) == true ? s.ToString() : ""
+            var row = new Row(p, totals[p.Id], _def.Fields.Count);
+            if (existing?.Inputs.TryGetValue(p.Id, out var inputs) == true)
+                for (var i = 0; i < inputs.Length && i < row.Texts.Length; i++) row.Texts[i] = inputs[i].ToString();
+            else if (existing?.Scores.TryGetValue(p.Id, out var s) == true)
+                row.Texts[0] = s.ToString();
+            if (!_editing && _game.Pending?.TryGetValue(p.Id, out var first) == true)
+                row.Texts[0] = first.ToString();
+            return row;
         }).ToList();
-        _inputs = new ElementReference[_rows.Count];
+        _inputs = new ElementReference[_rows.Count * _def.Fields.Count];
+        _error = null;
         _focused = false;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         // Put the cursor in the first empty field, so the keyboard is open straight away.
-        if (_focused || _rows.Count == 0) return;
+        if (_focused || _rows.Count == 0 || _def is null) return;
         _focused = true;
-        var first = _rows.FindIndex(r => r.Text.Length == 0);
-        await _inputs[first < 0 ? 0 : first].FocusAsync();
+        await Focus(FirstEmpty() ?? (0, Shown[0]));
     }
 
-    private async Task OnKey(KeyboardEventArgs e, int idx)
+    private (int Row, int Field)? FirstEmpty()
+    {
+        for (var r = 0; r < _rows.Count; r++)
+            foreach (var f in Shown)
+                if (_rows[r].Texts[f].Length == 0) return (r, f);
+        return null;
+    }
+
+    private Task Focus((int Row, int Field) at) => _inputs[at.Row * _def!.Fields.Count + at.Field].FocusAsync().AsTask();
+
+    private async Task OnKey(KeyboardEventArgs e, int row, int field)
     {
         if (e.Key != "Enter") return;
-        if (idx < _rows.Count - 1) await _inputs[idx + 1].FocusAsync();
+        var shown = Shown;
+        var next = shown.IndexOf(field) + 1;
+        if (next < shown.Count) await Focus((row, shown[next]));
+        else if (row < _rows.Count - 1) await Focus((row + 1, shown[0]));
         else await Save();
+    }
+
+    private string FieldName(InputField field) => _def!.Fields.Count > 1 ? T[$"Round.{field.Key}"] : T["Unit"];
+
+    private int Max(InputField field) => _def!.FieldMax(field, _game!, RoundNumber);
+
+    private string MaxLength(InputField field) => Math.Max(field.Max.ToString().Length, 1).ToString();
+
+    private int? Value(Row row, int field)
+    {
+        var f = _def!.Fields[field];
+        return int.TryParse(row.Texts[field], out var v) && v >= f.Min && v <= Max(f) ? v : null;
+    }
+
+    /// <summary>"total 30", or for the second step "bid 2 · total 30 → +40".</summary>
+    private string RowInfo(Row row)
+    {
+        var total = L["Round.Total", row.Total];
+        if (_step == Step.Rest && _game!.Pending?.TryGetValue(row.Player.Id, out var first) == true)
+            total = $"{T["Round.BidOf", first]} · {total}";
+        if (_step != Step.First && _def!.Fields.Count > 1 && Inputs(row) is { } inputs)
+        {
+            var score = _def.Score(inputs, _game!, RoundNumber);
+            total += $" → {(score > 0 ? "+" : "")}{score}";
+        }
+        return total;
+    }
+
+    /// <summary>All of a row's inputs, from this step and the saved first step, or null while one is missing or invalid.</summary>
+    private int[]? Inputs(Row row)
+    {
+        var values = new int[_def!.Fields.Count];
+        for (var i = 0; i < values.Length; i++)
+        {
+            if (_step == Step.Rest && i == 0)
+            {
+                if (_game!.Pending?.TryGetValue(row.Player.Id, out var first) != true) return null;
+                values[0] = first;
+            }
+            else if (Value(row, i) is { } v) values[i] = v;
+            else return null;
+        }
+        return values;
+    }
+
+    /// <summary>"Bids add up to 5 of 6 tricks · underbid".</summary>
+    private string BidStatus()
+    {
+        var sum = _rows.Sum(r => Value(r, 0) ?? 0);
+        var n = RoundNumber;
+        var word = sum > n ? T["Round.Over"] : sum < n ? T["Round.Under"] : T["Round.Even"];
+        return $"{T["Round.BidsStatus", sum, n]} · {word}";
+    }
+
+    private async Task<bool> CheckFields()
+    {
+        for (var r = 0; r < _rows.Count; r++)
+            foreach (var f in Shown)
+            {
+                if (Value(_rows[r], f) is not null) continue;
+                var row = _rows[r];
+                var field = _def!.Fields[f];
+                _error = string.IsNullOrWhiteSpace(row.Texts[f])
+                    ? T["Round.Missing", row.Player.Name]
+                    : T["Round.Invalid", row.Player.Name, field.Min, Max(field)];
+                await Focus((r, f));
+                return false;
+            }
+        return true;
+    }
+
+    private void EditFirst()
+    {
+        _step = Step.First;
+        _error = null;
+        _focused = false;
     }
 
     private async Task Save()
     {
-        if (_session is null || _game is null) return;
+        if (_session is null || _game is null || _def is null) return;
+        if (!await CheckFields()) return;
 
-        var bad = _rows.FirstOrDefault(r => r.Value is null);
-        if (bad is not null)
+        if (_step == Step.First)
         {
-            _error = string.IsNullOrWhiteSpace(bad.Text)
-                ? L["Round.Missing", bad.Player.Name]
-                : L["Round.Invalid", bad.Player.Name, GameSettings.MaxRoundScore];
-            await _inputs[_rows.IndexOf(bad)].FocusAsync();
+            var firstValues = _rows.ToDictionary(r => r.Player.Id, r => Value(r, 0)!.Value);
+            if (_def.ValidatePending(_game, RoundNumber, firstValues) is { } pendingError)
+            {
+                _error = T[pendingError.Key, pendingError.Args];
+                return;
+            }
+            _game.Pending = firstValues; // saved, so closing the app before the round is over keeps the bids
+            await Store.SaveAsync(_session);
+            _step = Step.Rest;
+            _error = null;
+            _focused = false;
             return;
         }
 
-        var scores = _rows.ToDictionary(r => r.Player.Id, r => r.Value!.Value);
-        var total = scores.Values.Sum();
-        if (!GameEngine.IsValidRoundTotal(total))
+        var inputs = _rows.ToDictionary(r => r.Player.Id, r => Inputs(r)!);
+        if (GameEngine.Check(_game, RoundNumber, inputs) is { } error)
         {
-            _error = L["Round.TooMany", total, GameSettings.MaxRoundTotal];
+            _error = T[error.Key, error.Args];
             return;
         }
         _error = null;
 
-        if (_editing) GameEngine.ReplaceRound(_game, EditRound, scores);
-        else GameEngine.AddRound(_game, scores);
+        if (_editing) GameEngine.ReplaceRound(_game, EditRound, inputs);
+        else GameEngine.AddRound(_game, inputs);
         await Store.SaveAsync(_session);
 
         if (_editing)
             await JS.InvokeVoidAsync("history.back");                                   // back to the standings
         else if (GameEngine.IsFinished(_game))
-            Nav.NavigateTo($"session/{SessionId}/result", replace: true);               // someone reached the limit
+            Nav.NavigateTo($"session/{SessionId}/result", replace: true);               // the game is over
         else
             Nav.NavigateTo($"session/{SessionId}/standings", replace: true);
     }

@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
 
-    <ApplicationTitle>Take 5 Scoresheet</ApplicationTitle>
+    <ApplicationTitle>Scoresheets</ApplicationTitle>
     <ApplicationId>io.github.scoresheets</ApplicationId>
     <!-- Overridden by CI: display version from the git tag, version code from the run number -->
     <ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
@@ -23,8 +23,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" ForegroundScale="0.85" Color="#0E3B2E" />
-    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0E3B2E" BaseSize="160,160" />
+    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" ForegroundScale="0.85" Color="#1D2433" />
+    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#1D2433" BaseSize="160,160" />
   </ItemGroup>
 
   <ItemGroup>

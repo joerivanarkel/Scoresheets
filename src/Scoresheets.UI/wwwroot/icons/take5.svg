@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0E3B2E"/>
+  <g transform="translate(146 140) scale(1.22)">
+    <g transform="rotate(-8 90 110)">
+      <!-- horns -->
+      <path d="M40 14C22 4 10 -18 14 -46C22 -28 38 -16 62 -10Z" fill="#FFF8EC"/>
+      <path d="M140 14C158 4 170 -18 166 -46C158 -28 142 -16 118 -10Z" fill="#FFF8EC"/>
+      <rect x="0" y="0" width="180" height="220" rx="26" fill="#F2B33D"/>
+      <!-- the 5 is a stroked path, not <text>: the MAUI icon generator does not render text -->
+      <path d="M126 50H66L60 104C72 96 86 94 100 96C124 100 136 118 136 140C136 166 116 182 92 182C74 182 60 176 50 164" fill="none" stroke="#0E3B2E" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>

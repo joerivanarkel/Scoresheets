@@ -1,0 +1,8 @@
+@* A game's icon (wwwroot/icons/{id}.svg). *@
+<img class="gicon @Class" src="@($"_content/Scoresheets.UI/icons/{Game.Id}.svg")" alt="" width="@Size" height="@Size" />
+
+@code {
+    [Parameter, EditorRequired] public GameDefinition Game { get; set; } = default!;
+    [Parameter] public int Size { get; set; } = 48;
+    [Parameter] public string? Class { get; set; }
+}

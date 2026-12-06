@@ -1,4 +1,4 @@
-@* Every round's score per player as a heatmap: stronger red = more bull's heads, clean rounds (0) tinted green. Totals at the bottom. *@
+@* Every round's score per player as a heatmap: green for good rounds, red for bad ones, stronger for bigger. Totals at the bottom. *@
 <table class="rounds heat">
   <tr><th></th>@foreach (var p in Game.Players) { <th><i class="dot" style="background:@p.ColorHex"></i> @p.Name</th> }</tr>
   @foreach (var round in Game.Rounds)
@@ -8,7 +8,7 @@
       @foreach (var p in Game.Players)
       {
         var v = GameEngine.RoundScore(round, p.Id);
-        <td class="@(v == 0 ? "clean" : "")" style="@Heat(v)">@v</td>
+        <td class="@(_lower && v == 0 ? "good" : "")" style="@Heat(v)">@v</td>
       }
     </tr>
   }
@@ -19,14 +19,28 @@
     [Parameter, EditorRequired] public Game Game { get; set; } = default!;
 
     private IReadOnlyDictionary<Guid, int> _totals = new Dictionary<Guid, int>();
-    private int _max = 1;
+    private int _max = 1, _min = -1;
+    private bool _lower;
 
     protected override void OnParametersSet()
     {
         _totals = GameEngine.Totals(Game);
-        _max = Math.Max(1, Game.Rounds.SelectMany(r => Game.Players.Select(p => GameEngine.RoundScore(r, p.Id))).DefaultIfEmpty(0).Max());
+        _lower = GameEngine.Definition(Game).Direction == ScoreDirection.LowerWins;
+        var all = Game.Rounds.SelectMany(r => Game.Players.Select(p => GameEngine.RoundScore(r, p.Id))).DefaultIfEmpty(0).ToList();
+        _max = Math.Max(1, all.Max());
+        _min = Math.Min(-1, all.Min());
     }
 
-    private string Heat(int v) => v == 0 ? "" :
-        $"background:rgba(229,72,77,{(0.08 + 0.5 * v / _max).ToString("0.##", CultureInfo.InvariantCulture)})";
+    /// <summary>
+    /// Lowest wins: every point is bad (red, stronger for more), 0 is a good round (green via the class).
+    /// Highest wins: points are good (green), 0 and below are bad (red).
+    /// </summary>
+    private string Heat(int v)
+    {
+        if (_lower) return v == 0 ? "" : Bg("229,72,77", 0.08 + 0.5 * v / _max);
+        return v > 0 ? Bg("46,160,90", 0.06 + 0.4 * v / _max) : Bg("229,72,77", v == 0 ? 0.12 : 0.1 + 0.3 * v / _min);
+    }
+
+    private static string Bg(string rgb, double alpha) =>
+        $"background:rgba({rgb},{alpha.ToString("0.##", CultureInfo.InvariantCulture)})";
 }

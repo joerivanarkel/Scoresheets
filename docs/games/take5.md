@@ -1,5 +1,7 @@
 # Take 5 (6 nimmt!): rules summary (what the app needs to know)
 
+Definition: `src/Scoresheets.Core/Games/Take5/Take5Game.cs` (built on `PenaltyGame`). Tests: `Take5Tests.cs`.
+
 *Take 5* is the English name of *6 nimmt!*, a card game by Wolfgang Kramer, first published by AMIGO in 1994. You try to take as few **bull's heads** (*Hornochsen*, Dutch *hoornossen*) as possible.
 
 > This app is an unofficial scoresheet. It is not affiliated with AMIGO or the publishers of Take 5 / 6 nimmt!, and it uses none of the game's artwork.

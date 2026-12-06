@@ -1,11 +1,11 @@
 {
-  "name": "Take 5 Scoresheet",
-  "short_name": "Take 5",
+  "name": "Scoresheets",
+  "short_name": "Scoresheets",
   "id": "./",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#0E3B2E",
-  "theme_color": "#0E3B2E",
+  "background_color": "#1D2433",
+  "theme_color": "#1D2433",
   "icons": [
     { "src": "icon.svg", "type": "image/svg+xml", "sizes": "any" },
     { "src": "icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any maskable" }

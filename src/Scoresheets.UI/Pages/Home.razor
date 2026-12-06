@@ -4,32 +4,60 @@
 @inject NavigationManager Nav
 
 <div class="body home">
- <div class="@(_current is null && _earlier.Count == 0 ? "solo" : "cols")">
+ <div class="cols">
   <section class="hero">
-  <div class="home-top"><LanguageSwitch /></div>
-  <div class="logo"><span>TAKE 5</span></div>
-  <p class="tagline">@L["App.Tagline"]</p>
+    <div class="home-top"><LanguageSwitch /></div>
+    <div class="logo"><span>SCORE</span>SHEETS</div>
+    <p class="tagline">@L["App.Tagline"]</p>
   </section>
   <section>
-
-  @if (_current is { } s)
+  @if (_active.Count > 0)
   {
-    <div class="label"><span>@L["Home.CurrentSession"]</span><span>@L.Date(s.StartedAt)</span></div>
-    <a class="card" href="@($"session/{s.Id}")">
-      <div class="card-title">@Status(s)</div>
-      <WinList Session="s" />
-    </a>
-    <button class="btn block" @onclick="Continue">@(HasOpenGame(s) ? L["Home.ContinueGame"] : L["Common.NextGame"])</button>
+    <div class="label"><span>@L["Home.CurrentSessions"]</span></div>
+    @foreach (var s in _active)
+    {
+      var def = GameCatalog.Get(s.GameId);
+      <Themed Game="def">
+        <div class="card current">
+          <a class="current-head" href="@($"session/{s.Id}")">
+            <GameIcon Game="def" Size="36" />
+            <span><b>@def.Name</b><span class="muted">@Status(s) · @L.Date(s.StartedAt)</span></span>
+          </a>
+          <WinList Session="s" />
+          <button class="btn block" @onclick="() => Continue(s)">@(HasOpenGame(s) ? L["Home.ContinueGame"] : L["Common.NextGame"])</button>
+        </div>
+      </Themed>
+    }
   }
+
+  <div class="label @(_active.Count > 0 ? "spaced" : "")"><span>@L["Home.PickGame"]</span></div>
+  <div class="games">
+    @foreach (var def in GameCatalog.All)
+    {
+      <Themed Game="def">
+        <button class="game-tile" @onclick="() => NewSession(def)">
+          <GameIcon Game="def" Size="52" />
+          <span class="gt-text">
+            <b>@def.Name</b>
+            <span>@L.For(def.Id)["Game.Tagline"]</span>
+            <span class="muted">@L["Home.Players", def.MinPlayers, def.MaxPlayers]</span>
+          </span>
+        </button>
+      </Themed>
+    }
+  </div>
 
   @if (_earlier.Count > 0)
   {
     <div class="label spaced"><span>@L["Home.EarlierSessions"]</span></div>
     @foreach (var old in _earlier)
     {
+      var def = GameCatalog.Find(old.GameId);
+      if (def is null) continue;
       <a class="list-row" href="@($"session/{old.Id}")">
+        <GameIcon Game="def" Size="26" />
         <b>@TopWinner(old)</b>
-        <span class="muted">@(L.Plural("Games", SessionEngine.FinishedGames(old)) + " · " + L.Date(old.StartedAt))</span>
+        <span class="muted">@(def.Name + " · " + L.Plural("Games", SessionEngine.FinishedGames(old)) + " · " + L.Date(old.StartedAt))</span>
       </a>
     }
   }
@@ -37,20 +65,17 @@
  </div>
  <p class="unofficial">@L["App.Unofficial"]</p>
 </div>
-<footer class="footer">
-  <button class="btn secondary" @onclick="NewSession">@L["Home.NewSession"]</button>
-</footer>
 <ConfirmDialog @ref="_confirm" />
 
 @code {
-    private Session? _current;
+    private List<Session> _active = [];
     private List<Session> _earlier = [];
     private ConfirmDialog _confirm = default!;
 
     protected override async Task OnInitializedAsync()
     {
-        var all = await Store.GetAllAsync();
-        _current = all.FirstOrDefault(s => s.IsActive);
+        var all = (await Store.GetAllAsync()).Where(s => GameCatalog.Find(s.GameId) is not null).ToList();
+        _active = all.Where(s => s.IsActive).ToList();
         _earlier = all.Where(s => !s.IsActive).ToList();
     }
 
@@ -69,22 +94,22 @@
         return top.Wins > 0 ? $"🏆 {top.Player.Name} · {L.Plural("Wins", top.Wins)}" : L["Home.NoGamesFinished"];
     }
 
-    private async Task Continue()
+    private async Task Continue(Session s)
     {
-        if (_current is null) return;
-        var game = SessionEngine.StartNextGame(_current); // the unfinished game, or the next one
-        await Store.SaveAsync(_current);
-        Nav.NavigateTo(game.Rounds.Count == 0 ? $"session/{_current.Id}/round" : $"session/{_current.Id}/standings");
+        var game = SessionEngine.StartNextGame(s); // the unfinished game, or the next one
+        await Store.SaveAsync(s);
+        Nav.NavigateTo(game.Rounds.Count == 0 || game.Pending is not null ? $"session/{s.Id}/round" : $"session/{s.Id}/standings");
     }
 
-    private async Task NewSession()
+    /// <summary>One running session per game: starting a new one ends the current one (after asking).</summary>
+    private async Task NewSession(GameDefinition def)
     {
-        if (_current is not null)
+        if (_active.FirstOrDefault(s => s.GameId == def.Id) is { } current)
         {
-            if (!await _confirm.AskAsync(L["Home.ConfirmNewSession"], L["Home.ConfirmNewSessionYes"])) return;
-            SessionEngine.End(_current);
-            await Store.SaveAsync(_current);
+            if (!await _confirm.AskAsync(L["Home.ConfirmNewSession", def.Name], L["Home.ConfirmNewSessionYes"])) return;
+            SessionEngine.End(current);
+            await Store.SaveAsync(current);
         }
-        Nav.NavigateTo("setup");
+        Nav.NavigateTo($"setup/{def.Id}");
     }
 }

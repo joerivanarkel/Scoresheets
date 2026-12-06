@@ -1,0 +1,7 @@
+@* Sets the game's accent colour as CSS variables for everything inside. display:contents keeps the page layout as is. *@
+<div class="themed" style="--accent:@Game.Accent;--on-accent:@Game.OnAccent">@ChildContent</div>
+
+@code {
+    [Parameter, EditorRequired] public GameDefinition Game { get; set; } = default!;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

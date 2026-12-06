@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:ui="clr-namespace:Scoresheets.UI;assembly=Scoresheets.UI"
              x:Class="Scoresheets.App.MainPage"
-             BackgroundColor="{StaticResource DeepGreen}">
+             BackgroundColor="{StaticResource Deep}">
   <!-- The whole UI is the shared Blazor app from Scoresheets.UI (same as the website). -->
   <BlazorWebView HostPage="wwwroot/index.html">
     <BlazorWebView.RootComponents>

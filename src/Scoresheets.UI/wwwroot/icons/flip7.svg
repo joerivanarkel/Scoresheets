@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0F1B2D"/>
+  <g transform="rotate(-8 256 256)">
+    <rect x="156" y="136" width="200" height="244" rx="28" fill="#FF5A4E"/>
+    <!-- the 7 is a path, not <text>: the MAUI icon generator does not render text -->
+    <g transform="translate(156 136) scale(1.11)"><path d="M34 42H146V74L96 186H56L104 76H34Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round"/></g>
+  </g>
+</svg>

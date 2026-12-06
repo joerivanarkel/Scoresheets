@@ -1,73 +1,110 @@
-@page "/setup"
+@page "/setup/{GameId}"
 @inherits LocalizedComponent
 @inject SessionStore Store
 @inject NavigationManager Nav
 
-<AppBar Title="@L["Setup.Title"]" />
-<div class="body cols">
- <section>
-  <div class="label"><span>@L["Setup.Players"]</span><span>@_players.Count</span></div>
-  @foreach (var p in _players)
-  {
-    <div class="player-row">
-      <i class="dot" style="background:@p.ColorHex"></i>@p.Name
-      <button class="x" @onclick="() => Remove(p)" aria-label="✕">✕</button>
-    </div>
-  }
-  @if (_players.Count < MaxPlayers)
-  {
-  <div class="add">
-    <input class="text" placeholder="@L["Setup.NamePlaceholder"]" @bind="_newName" @bind:event="oninput"
-           @onkeydown="OnNameKey" enterkeyhint="done" maxlength="20" autocomplete="off" />
-    <button class="btn secondary small" disabled="@(!CanAdd)" @onclick="() => Add(_newName)">@L["Setup.Add"]</button>
-  </div>
-  }
-
-  @if (Recent.Any() && _players.Count < MaxPlayers)
-  {
-    <p class="hint">@L["Setup.Recent"]</p>
-    <div class="chips">
-      @foreach (var name in Recent)
-      {
-        <button class="chip" @onclick="() => Add(name)">@name</button>
-      }
-    </div>
-  }
- </section>
- <section>
-  <div class="label spaced"><span>@L["Setup.PlayTo"]</span></div>
-  <div class="seg">
-    @foreach (var t in Targets)
+@if (_def is { } def)
+{
+ var t = L.For(def.Id);
+ <Themed Game="def">
+  <AppBar Title="@L["Setup.Title"]" Subtitle="@def.Name" />
+  <div class="body cols">
+   <section>
+    <div class="label"><span>@L["Setup.Players", def.MinPlayers, def.MaxPlayers]</span><span>@_players.Count</span></div>
+    @foreach (var p in _players)
     {
-      <button class="@(t == _target ? "on" : "")" @onclick="() => _target = t">@t</button>
+      <div class="player-row">
+        <i class="dot" style="background:@p.ColorHex"></i>@p.Name
+        <button class="x" @onclick="() => Remove(p)" aria-label="✕">✕</button>
+      </div>
     }
+    @if (_players.Count < def.MaxPlayers)
+    {
+    <div class="add">
+      <input class="text" placeholder="@L["Setup.NamePlaceholder"]" @bind="_newName" @bind:event="oninput"
+             @onkeydown="OnNameKey" enterkeyhint="done" maxlength="20" autocomplete="off" />
+      <button class="btn secondary small" disabled="@(!CanAdd)" @onclick="() => Add(_newName)">@L["Setup.Add"]</button>
+    </div>
+    }
+
+    @if (Recent.Any() && _players.Count < def.MaxPlayers)
+    {
+      <p class="hint">@L["Setup.Recent"]</p>
+      <div class="chips">
+        @foreach (var name in Recent)
+        {
+          <button class="chip" @onclick="() => Add(name)">@name</button>
+        }
+      </div>
+    }
+   </section>
+   <section>
+    @if (def.End is TargetReached target)
+    {
+      <div class="label spaced"><span>@L["Setup.PlayTo"]</span></div>
+      <div class="seg">
+        @foreach (var v in target.Options)
+        {
+          <button class="@(v == _target ? "on" : "")" @onclick="() => _target = v">@v</button>
+        }
+      </div>
+      <p class="hint">@t["Setup.TargetExplain", _target]</p>
+    }
+    else if (def.End is FixedRounds fixedRounds)
+    {
+      var players = Math.Max(def.MinPlayers, _players.Count);
+      <div class="label spaced"><span>@L["Setup.Rounds"]</span><span>@fixedRounds.RoundsFor(players)</span></div>
+      <p class="hint">@t["Setup.RoundsExplain", fixedRounds.RoundsFor(players), players]</p>
+    }
+
+    @if (def.HouseRules.Count > 0)
+    {
+      <div class="label spaced"><span>@L["Setup.HouseRules"]</span></div>
+      @foreach (var rule in def.HouseRules)
+      {
+        <label class="toggle">
+          <input type="checkbox" checked="@_options.Contains(rule.Key)" @onchange="() => Toggle(rule.Key)" />
+          <span>@t[$"HouseRule.{rule.Key}"]</span>
+        </label>
+      }
+    }
+   </section>
   </div>
-  <p class="hint">@L["Setup.TargetExplain", _target]</p>
- </section>
-</div>
-<footer class="footer">
-  <button class="btn" disabled="@(_players.Count < MinPlayers)" @onclick="Start">@L["Setup.Start"]</button>
-</footer>
+  <footer class="footer">
+    <button class="btn" disabled="@(_players.Count < def.MinPlayers)" @onclick="Start">@L["Setup.Start"]</button>
+  </footer>
+ </Themed>
+}
 
 @code {
-    private static readonly string[] Palette =
-        ["#FF5A4E", "#2F7DE1", "#13A89E", "#A259D9", "#F5B700", "#E8618C", "#3FB950", "#F08A24", "#5C6BC0", "#8D6E63"];
-    private static readonly int[] Targets = GameSettings.Limits;
-    private const int MinPlayers = 2, MaxPlayers = 10;
+    [Parameter] public string GameId { get; set; } = "";
 
+    private static readonly string[] Palette =
+        ["#FF5A4E", "#2F7DE1", "#13A89E", "#A259D9", "#F5B700", "#E8618C", "#3FB950", "#F08A24",
+         "#5C6BC0", "#8D6E63", "#00ACC1", "#7CB342", "#D81B60", "#6D4C41", "#546E7A", "#FFB300", "#8E24AA", "#43A047"];
+
+    private GameDefinition? _def;
     private readonly List<Player> _players = [];
+    private readonly HashSet<string> _options = [];
     private List<string> _allRecent = [];
     private string _newName = "";
-    private int _target = 66;
+    private int _target;
 
-    private bool CanAdd => !string.IsNullOrWhiteSpace(_newName) && _players.Count < MaxPlayers;
+    private bool CanAdd => _def is not null && !string.IsNullOrWhiteSpace(_newName) && _players.Count < _def.MaxPlayers;
     private IEnumerable<string> Recent =>
         _allRecent.Where(n => _players.All(p => !p.Name.Equals(n, StringComparison.OrdinalIgnoreCase)));
 
-    protected override async Task OnInitializedAsync() =>
-        _allRecent = (await Store.GetAllAsync())
+    protected override async Task OnParametersSetAsync()
+    {
+        _def = GameCatalog.Find(GameId);
+        if (_def is null) { Nav.NavigateTo("", replace: true); return; }
+        _target = _def.DefaultSettings().TargetScore;
+        var all = await Store.GetAllAsync();
+        // Players of this game first, then everyone else.
+        _allRecent = all.OrderByDescending(s => s.GameId == GameId)
             .SelectMany(s => s.Players.Select(p => p.Name))
             .Distinct(StringComparer.OrdinalIgnoreCase).Take(12).ToList();
+    }
 
     private void OnNameKey(KeyboardEventArgs e)
     {
@@ -77,7 +114,7 @@
     private void Add(string name)
     {
         name = name.Trim();
-        if (name.Length == 0 || _players.Count >= MaxPlayers) return;
+        if (_def is null || name.Length == 0 || _players.Count >= _def.MaxPlayers) return;
         if (_players.Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase))) return;
         var color = Palette.FirstOrDefault(c => _players.All(p => p.ColorHex != c)) ?? Palette[_players.Count % Palette.Length];
         _players.Add(new Player { Name = name, ColorHex = color });
@@ -86,9 +123,15 @@
 
     private void Remove(Player p) => _players.Remove(p);
 
+    private void Toggle(string key)
+    {
+        if (!_options.Remove(key)) _options.Add(key);
+    }
+
     private async Task Start()
     {
-        var session = SessionEngine.NewSession(_players, new GameSettings { TargetScore = _target });
+        if (_def is null) return;
+        var session = SessionEngine.NewSession(_def, _players, new GameSettings { TargetScore = _target, Options = [.. _options] });
         await Store.SaveAsync(session);
         Nav.NavigateTo($"session/{session.Id}/round", replace: true); // Back goes home, not to setup
     }

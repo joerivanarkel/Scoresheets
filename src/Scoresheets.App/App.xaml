@@ -4,7 +4,7 @@
              x:Class="Scoresheets.App.App">
   <Application.Resources>
     <ResourceDictionary>
-      <Color x:Key="DeepGreen">#0E3B2E</Color>
+      <Color x:Key="Deep">#1D2433</Color>
     </ResourceDictionary>
   </Application.Resources>
 </Application>

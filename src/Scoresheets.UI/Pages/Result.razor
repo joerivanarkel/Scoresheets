@@ -4,17 +4,19 @@
 @inject SessionStore Store
 @inject NavigationManager Nav
 
-@if (_session is { } s && _game is { } g)
+@if (_session is { } s && _game is { } g && _def is { } def)
 {
-  var ranking = GameEngine.Ranking(g);
+  var t = L.For(def.Id);
+  var positions = GameEngine.Positions(g).ToList();
   var winners = GameEngine.Winners(g);
-  <AppBar Title="@L["Result.Title", g.Number]" Icon="@(GameNumber == 0 ? AppBar.Kind.Home : AppBar.Kind.Back)" />
+  <Themed Game="def">
+  <AppBar Title="@L["Result.Title", g.Number]" Subtitle="@def.Name" Icon="@(GameNumber == 0 ? AppBar.Kind.Home : AppBar.Kind.Back)" />
   <div class="body">
     <div class="winner">
       <div class="crown">👑</div>
-      <div class="name">@Headline(ranking, winners)</div>
+      <div class="name">@Headline(positions, winners)</div>
       <div>
-        <div class="pts">@L["Result.PointsRounds", ranking[0].Total, L.Plural("Rounds", g.Rounds.Count)]</div>
+        <div class="pts">@t["Result.PointsRounds", positions[0].Total, L.Plural("Rounds", g.Rounds.Count)]</div>
         @if (DecideLine(g) is { } decide) { <div class="decide">@decide</div> }
       </div>
     </div>
@@ -22,14 +24,14 @@
     <div class="cols">
     <section>
       <div class="chartbox">
-        <div class="label"><span>@L["Result.Chart"]</span></div>
-        <ScoreChart Series="_series" Target="g.Settings.TargetScore" AriaLabel="@L["Result.Chart"]" />
+        <div class="label"><span>@t["Result.Chart"]</span></div>
+        <ScoreChart Series="_series" Target="def.Target(g)" AriaLabel="@t["Result.Chart"]" />
       </div>
       @if (g.Rounds.Count > 0) { <div class="desk-only">@AllRounds(g)</div> }
     </section>
     <section>
 
-    @foreach (var (pos, p, total) in Positions(ranking))
+    @foreach (var (pos, p, total) in positions)
     {
       <div class="final"><span class="p">@pos</span><i class="dot" style="background:@p.ColorHex"></i>@p.Name<span class="s">@total</span></div>
     }
@@ -41,9 +43,9 @@
         @foreach (var a in _awards)
         {
           <div class="award">
-            <div class="t">@L[$"Award.{a.Kind}"]</div>
+            <div class="t">@a.Title</div>
             <div class="who"><i class="dot" style="background:@a.Player.ColorHex"></i>@a.Player.Name</div>
-            <div class="d">@AwardDetail(a)</div>
+            <div class="d">@a.Detail</div>
           </div>
         }
       </div>
@@ -54,14 +56,17 @@
       <div class="label spaced"><span>@L["Result.Stats"]</span></div>
       <div class="tablebox">
         <table class="stats">
-          <tr><th>@L["Stats.Player"]</th><th>@L["Stats.Avg"]</th><th>@L["Stats.Worst"]</th><th>@L["Stats.Clean"]</th><th>@L["Stats.Spread"]</th></tr>
+          <tr>
+            <th>@L["Stats.Player"]</th><th>@L["Stats.Avg"]</th>
+            @foreach (var c in def.StatColumns) { <th>@t[c.HeaderKey]</th> }
+            <th>@L["Stats.Spread"]</th>
+          </tr>
           @foreach (var st in GameStats.ForPlayers(g))
           {
             <tr>
               <td><i class="dot" style="background:@st.Player.ColorHex"></i> @st.Player.Name</td>
               <td>@st.Average.ToString("0.#", L.Culture)</td>
-              <td>@st.Worst</td>
-              <td>@st.CleanRounds</td>
+              @foreach (var c in def.StatColumns) { <td>@c.Value(g, st.Player.Id, t)</td> }
               <td>@st.Spread.ToString("0", L.Culture)</td>
             </tr>
           }
@@ -84,6 +89,7 @@
       <button class="btn" @onclick="NextGame">@L["Common.NextGame"]</button>
     }
   </footer>
+  </Themed>
 }
 
 @code {
@@ -92,6 +98,7 @@
 
     private Session? _session;
     private Game? _game;
+    private GameDefinition? _def;
     private List<ScoreChart.ChartSeries> _series = [];
     private IReadOnlyList<Award> _awards = [];
 
@@ -100,9 +107,10 @@
         _session = await Store.GetAsync(SessionId);
         _game = GameNumber == 0 ? _session?.CurrentGame : _session?.Games.FirstOrDefault(x => x.Number == GameNumber);
         if (_game is not { } g) return;
+        _def = GameEngine.Definition(g);
         var series = GameEngine.CumulativeSeries(g);
         _series = g.Players.Select(p => new ScoreChart.ChartSeries(p.Name, p.ColorHex, series[p.Id])).ToList();
-        _awards = GameEngine.IsFinished(g) ? GameStats.Awards(g) : [];
+        _awards = GameEngine.IsFinished(g) ? GameStats.Awards(g, L.For(_def.Id)) : [];
     }
 
     private RenderFragment AllRounds(Game g) => @<text>
@@ -119,30 +127,12 @@
         return string.Join(" · ", parts);
     }
 
-    private string AwardDetail(Award a) => a.Kind switch
+    private string Headline(IReadOnlyList<(int Pos, Player Player, int Total)> positions, IReadOnlyList<Player> winners) => winners.Count switch
     {
-        AwardKind.BullMagnet => L["Award.BullMagnet.Detail", (int)a.Value, a.Extra],
-        _ => L[$"Award.{a.Kind}.Detail", (int)a.Value]
-    };
-
-    private string Headline(IReadOnlyList<(Player Player, int Total)> ranking, IReadOnlyList<Player> winners) => winners.Count switch
-    {
-        0 => L["Result.Leads", ranking[0].Player.Name],
-        1 => L["Result.Wins", winners[0].Name, ranking[0].Total],
+        0 => L["Result.Leads", positions[0].Player.Name],
+        1 => L["Result.Wins", winners[0].Name, positions[0].Total],
         _ => L["Result.ShareWin", string.Join(L["Common.And"], winners.Select(w => w.Name))]
     };
-
-    /// <summary>Ranking with shared positions for equal totals (1, 2, 2, 4).</summary>
-    private static IEnumerable<(int Pos, Player Player, int Total)> Positions(IReadOnlyList<(Player Player, int Total)> ranking)
-    {
-        int pos = 0, prev = int.MinValue;
-        for (var i = 0; i < ranking.Count; i++)
-        {
-            if (ranking[i].Total != prev) pos = i + 1;
-            prev = ranking[i].Total;
-            yield return (pos, ranking[i].Player, ranking[i].Total);
-        }
-    }
 
     private string SessionLine(Session s) =>
         L["Result.SessionLine", string.Join(" · ", SessionEngine.WinRanking(s).Select(w => $"{w.Player.Name} {w.Wins}"))];

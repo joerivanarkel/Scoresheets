@@ -44,6 +44,8 @@ internal static class CommonTexts
         ["Setup.PlayTo"] = "Play to",
         ["Setup.TargetExplain"] = "A game ends when someone has {0} or more after a round.",
         ["Setup.HouseRules"] = "House rules",
+        ["Setup.Rounds"] = "Rounds",
+        ["Home.Players"] = "{0}–{1} players",
         ["Setup.Start"] = "Start first game",
 
         ["Round.Title"] = "Round {0}",
@@ -57,6 +59,7 @@ internal static class CommonTexts
         ["Standings.Title"] = "Standings",
         ["Standings.After"] = "Game {0} · after round {1}",
         ["Standings.NeedsMore"] = "{0} needs {1} more to reach {2}",
+        ["Standings.Away"] = "{0} is {1} away from {2}",
         ["Standings.Tie"] = "Tie at the top: play another round",
         ["Standings.SharedLead"] = "Shared lead",
         ["Standings.RoundOf"] = "Round {0} of {1} played",
@@ -151,6 +154,8 @@ internal static class CommonTexts
         ["Setup.PlayTo"] = "Spelen tot",
         ["Setup.TargetExplain"] = "Een spel eindigt zodra iemand na een ronde {0} of meer heeft.",
         ["Setup.HouseRules"] = "Huisregels",
+        ["Setup.Rounds"] = "Rondes",
+        ["Home.Players"] = "{0}–{1} spelers",
         ["Setup.Start"] = "Start eerste spel",
 
         ["Round.Title"] = "Ronde {0}",
@@ -164,6 +169,7 @@ internal static class CommonTexts
         ["Standings.Title"] = "Tussenstand",
         ["Standings.After"] = "Spel {0} · na ronde {1}",
         ["Standings.NeedsMore"] = "{0} heeft nog {1} nodig voor {2}",
+        ["Standings.Away"] = "{0} zit {1} van {2} af",
         ["Standings.Tie"] = "Gelijke stand bovenaan: nog een ronde",
         ["Standings.SharedLead"] = "Gedeelde koppositie",
         ["Standings.RoundOf"] = "Ronde {0} van {1} gespeeld",
