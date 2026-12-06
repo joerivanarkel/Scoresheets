@@ -84,6 +84,10 @@ require('fs').mkdirSync(out, { recursive: true });
     assert(await page.locator('.game-tile').count() === 4, 'four games');
     await checkPaper('home');
     await shot('home-empty');
+    if (w >= 1000) {
+      const sh = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+      assert(sh <= 0, `home fits but scrolls ${sh}px`);
+    }
     await page.locator('.lang button', { hasText: 'NL' }).click();
     assert(await has('Begin een spel'), 'NL home');
     await page.locator('.lang button', { hasText: 'EN' }).click();
