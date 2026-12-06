@@ -1,0 +1,130 @@
+@page "/session/{SessionId:guid}/round"
+@page "/session/{SessionId:guid}/round/{EditRound:int}"
+@inherits LocalizedComponent
+@inject SessionStore Store
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+@if (_game is not null)
+{
+  <AppBar Title="@(_editing ? L["Round.EditTitle", EditRound] : L["Round.Title", _game.Rounds.Count + 1])"
+          Subtitle="@L["Common.Game", _game.Number]" Icon="AppBar.Kind.Close" />
+  <div class="body">
+    <p class="hint">@L["Round.Hint"]</p>
+    <div class="entries">
+    @for (var i = 0; i < _rows.Count; i++)
+    {
+      var idx = i;
+      var row = _rows[idx];
+      <div class="entry">
+        <i class="dot" style="background:@row.Player.ColorHex"></i>
+        <div class="who">
+          <div class="nm">@row.Player.Name</div>
+          <div class="tot">@L["Round.Total", row.Total]</div>
+        </div>
+        <input class="field" type="text" aria-label="@($"{row.Player.Name}: {L["Round.Heads"]}")" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="–"
+               autocomplete="off" enterkeyhint="@(idx == _rows.Count - 1 ? "done" : "next")"
+               @bind="row.Text" @bind:event="oninput" @ref="_inputs[idx]" @onkeydown="e => OnKey(e, idx)" />
+        <button class="cleanbtn @(row.IsClean ? "on" : "")" title="@CleanLabel" aria-label="@($"{row.Player.Name}: {CleanLabel}")" @onclick="row.SetClean"><b>0</b><br />@L["Round.Clean"]</button>
+      </div>
+    }
+    </div>
+    @if (_error is not null) { <div class="note warn">@_error</div> }
+  </div>
+  <footer class="footer">
+    <button class="btn dark" @onclick="Save">@L["Round.Save"]</button>
+  </footer>
+}
+
+@code {
+    [Parameter] public Guid SessionId { get; set; }
+    [Parameter] public int EditRound { get; set; } // 0 = new round
+
+    private sealed class Row(Player player, int total)
+    {
+        public Player Player { get; } = player;
+        public int Total { get; } = total;
+        public string Text { get; set; } = "";
+        public bool IsClean => Text == "0";
+        public void SetClean() => Text = "0";
+        public int? Value => int.TryParse(Text, out var v) && GameEngine.IsValidScore(v) ? v : null;
+    }
+
+    private string CleanLabel => $"0 · {L["Round.Clean"]}";
+
+    private Session? _session;
+    private Game? _game;
+    private List<Row> _rows = [];
+    private ElementReference[] _inputs = [];
+    private bool _editing, _focused;
+    private string? _error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _session = await Store.GetAsync(SessionId);
+        _game = _session?.CurrentGame;
+        if (_game is null) return;
+
+        var existing = _game.Rounds.FirstOrDefault(r => r.Number == EditRound);
+        _editing = existing is not null;
+        // When editing round n, show the totals from before that round.
+        var totals = GameEngine.Totals(_game, _editing ? EditRound - 1 : null);
+        _rows = _game.Players.Select(p => new Row(p, totals[p.Id])
+        {
+            Text = existing?.Scores.TryGetValue(p.Id, out var s) == true ? s.ToString() : ""
+        }).ToList();
+        _inputs = new ElementReference[_rows.Count];
+        _focused = false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Put the cursor in the first empty field, so the keyboard is open straight away.
+        if (_focused || _rows.Count == 0) return;
+        _focused = true;
+        var first = _rows.FindIndex(r => r.Text.Length == 0);
+        await _inputs[first < 0 ? 0 : first].FocusAsync();
+    }
+
+    private async Task OnKey(KeyboardEventArgs e, int idx)
+    {
+        if (e.Key != "Enter") return;
+        if (idx < _rows.Count - 1) await _inputs[idx + 1].FocusAsync();
+        else await Save();
+    }
+
+    private async Task Save()
+    {
+        if (_session is null || _game is null) return;
+
+        var bad = _rows.FirstOrDefault(r => r.Value is null);
+        if (bad is not null)
+        {
+            _error = string.IsNullOrWhiteSpace(bad.Text)
+                ? L["Round.Missing", bad.Player.Name]
+                : L["Round.Invalid", bad.Player.Name, GameSettings.MaxRoundScore];
+            await _inputs[_rows.IndexOf(bad)].FocusAsync();
+            return;
+        }
+
+        var scores = _rows.ToDictionary(r => r.Player.Id, r => r.Value!.Value);
+        var total = scores.Values.Sum();
+        if (!GameEngine.IsValidRoundTotal(total))
+        {
+            _error = L["Round.TooMany", total, GameSettings.MaxRoundTotal];
+            return;
+        }
+        _error = null;
+
+        if (_editing) GameEngine.ReplaceRound(_game, EditRound, scores);
+        else GameEngine.AddRound(_game, scores);
+        await Store.SaveAsync(_session);
+
+        if (_editing)
+            await JS.InvokeVoidAsync("history.back");                                   // back to the standings
+        else if (GameEngine.IsFinished(_game))
+            Nav.NavigateTo($"session/{SessionId}/result", replace: true);               // someone reached the limit
+        else
+            Nav.NavigateTo($"session/{SessionId}/standings", replace: true);
+    }
+}

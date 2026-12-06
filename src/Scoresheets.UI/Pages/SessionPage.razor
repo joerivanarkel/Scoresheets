@@ -1,0 +1,101 @@
+@page "/session/{SessionId:guid}"
+@inherits LocalizedComponent
+@inject SessionStore Store
+@inject NavigationManager Nav
+
+@if (_session is { } s)
+{
+  <AppBar Title="@L["Session.Title"]" Subtitle="@L.Date(s.StartedAt)" />
+  <div class="body cols">
+   <section>
+    <div class="label"><span>@L["Session.GamesWon"]</span><span>@PlayedText(s)</span></div>
+    <div class="card"><WinList Session="s" /></div>
+
+    @if (SessionEngine.FinishedGames(s) >= 2)
+    {
+      <div class="label spaced"><span>@L["Session.WinsChart"]</span></div>
+      <div class="chartbox">
+        <ScoreChart Series="WinSeries(s)" XPrefix="@L["Common.GameShort"]" AriaLabel="@L["Session.WinsChart"]" />
+      </div>
+    }
+
+    @if (SessionEngine.FinishedGames(s) >= 1)
+    {
+      <div class="label spaced"><span>@L["Session.Stats"]</span></div>
+      <div class="tablebox">
+        <table class="stats">
+          <tr><th>@L["Stats.Player"]</th><th>@L["Stats.Wins"]</th><th>@L["Stats.AvgPlace"]</th><th>@L["Stats.Heads"]</th><th>@L["Stats.Streak"]</th><th>@L["Stats.CleanRate"]</th></tr>
+          @foreach (var st in SessionStats.ForPlayers(s))
+          {
+            <tr>
+              <td><i class="dot" style="background:@st.Player.ColorHex"></i> @st.Player.Name</td>
+              <td>@st.Wins</td>
+              <td>@st.AveragePlace.ToString("0.0", L.Culture)</td>
+              <td>@st.Heads</td>
+              <td>@st.LongestStreak</td>
+              <td>@st.CleanRate.ToString("0%", L.Culture)</td>
+            </tr>
+          }
+        </table>
+      </div>
+    }
+   </section>
+   <section>
+    <div class="label spaced"><span>@L["Session.Games"]</span></div>
+    @foreach (var g in Enumerable.Reverse(s.Games))
+    {
+      var finished = GameEngine.IsFinished(g);
+      <a class="list-row" href="@(finished ? $"session/{s.Id}/result/{g.Number}" : $"session/{s.Id}/standings")">
+        <span class="g">@g.Number</span>
+        <b>@GameLabel(g)</b>
+        <span class="muted">@L.Plural("Rounds", g.Rounds.Count) ›</span>
+      </a>
+    }
+   </section>
+  </div>
+  @if (s.IsActive)
+  {
+    <footer class="footer">
+      <button class="btn secondary" @onclick="End">@L["Session.End"]</button>
+      <button class="btn" @onclick="Next">@(s.CurrentGame is { } cg && !GameEngine.IsFinished(cg) ? L["Home.ContinueGame"] : L["Common.NextGame"])</button>
+    </footer>
+  }
+  <ConfirmDialog @ref="_confirm" />
+}
+
+@code {
+    [Parameter] public Guid SessionId { get; set; }
+
+    private Session? _session;
+    private ConfirmDialog _confirm = default!;
+
+    protected override async Task OnParametersSetAsync() => _session = await Store.GetAsync(SessionId);
+
+    private static List<ScoreChart.ChartSeries> WinSeries(Session s)
+    {
+        var wins = SessionStats.WinsOverTime(s);
+        return s.Players.Select(p => new ScoreChart.ChartSeries(p.Name, p.ColorHex, wins[p.Id])).ToList();
+    }
+
+    private string PlayedText(Session s) => L["Home.GamesPlayed", L.Plural("Games", SessionEngine.FinishedGames(s))];
+
+    private string GameLabel(Game g) => GameEngine.IsFinished(g)
+        ? $"{string.Join(L["Common.And"], GameEngine.Winners(g).Select(w => w.Name))}  {GameEngine.Ranking(g)[0].Total}"
+        : L["Session.InProgress"];
+
+    private async Task Next()
+    {
+        if (_session is null) return;
+        var game = SessionEngine.StartNextGame(_session);
+        await Store.SaveAsync(_session);
+        Nav.NavigateTo(game.Rounds.Count == 0 ? $"session/{_session.Id}/round" : $"session/{_session.Id}/standings");
+    }
+
+    private async Task End()
+    {
+        if (_session is null || !await _confirm.AskAsync(L["Session.ConfirmEnd"], L["Session.ConfirmEndYes"])) return;
+        SessionEngine.End(_session);
+        await Store.SaveAsync(_session);
+        Nav.NavigateTo("", replace: true);
+    }
+}

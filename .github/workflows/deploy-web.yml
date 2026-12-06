@@ -1,0 +1,62 @@
+name: Build & deploy website
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Needed to publish to GitHub Pages. One-time setup: Settings → Pages → Source: "GitHub Actions".
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Unit tests
+        run: dotnet test tests/Scoresheets.Core.Tests -c Release
+
+      - name: Publish Blazor WebAssembly site
+        run: dotnet publish src/Scoresheets.Web/Scoresheets.Web.csproj -c Release -o webout
+
+      - name: Prepare for GitHub Pages
+        shell: bash
+        run: |
+          site=webout/wwwroot
+          # The site lives under https://<user>.github.io/<repository>/
+          sed -i 's|<base href="/" />|<base href="/${{ github.event.repository.name }}/" />|' "$site/index.html"
+          # Deep links (e.g. …/session/<id>/standings) are served by the SPA.
+          cp "$site/index.html" "$site/404.html"
+          # Let folders starting with "_" (like _framework) through.
+          touch "$site/.nojekyll"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: webout/wwwroot
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

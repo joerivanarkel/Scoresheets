@@ -1,0 +1,170 @@
+@page "/session/{SessionId:guid}/standings"
+@inherits LocalizedComponent
+@inject SessionStore Store
+@inject NavigationManager Nav
+
+@if (_game is { } g)
+{
+  var n = g.Rounds.Count;
+  <AppBar Title="@L["Standings.Title"]" Icon="AppBar.Kind.Home" />
+  <div class="body cols">
+   <section>
+    <div class="label"><span>@L["Standings.After", g.Number, n]</span></div>
+    @foreach (var r in _rows)
+    {
+      <div class="rank @(r.IsLeader ? "lead" : "")">
+        <span class="pos">@r.Position</span>
+        <span class="nm"><i class="dot" style="background:@r.Player.ColorHex"></i>@(r.IsLeader ? r.Player.Name + " 👑" : r.Player.Name)</span>
+        <span class="tot">@r.Total</span>
+        <span class="meta">
+          <span class="gain @(r.Gain == 0 ? "z" : "")">@GainText(r.Gain)</span>
+          <span class="track danger" title="@($"{r.Total} / {g.Settings.TargetScore}")">
+            <span class="fill g" style="width:@Pct(r.After);background:@Danger(r.After)"></span>
+            <span class="fill" style="width:@Pct(r.Before);background:@Danger(r.After)"></span>
+          </span>
+        </span>
+      </div>
+    }
+    @if (!_finished && _rows.Count > 0)
+    {
+      <p class="togo">@ToGo(g)</p>
+    }
+    <div class="links">
+      @if (n > 0) { <a href="@($"session/{SessionId}/round/{n}")">@L["Standings.Edit", n]</a> }
+      <button class="linkbtn only-mobile" @onclick="() => _showAll = !_showAll">@L["Standings.AllRounds"]</button>
+    </div>
+   </section>
+    @if (n > 0)
+    {
+     <section class="side">
+      @if (_insights.Count > 0)
+      {
+        <div class="label"><span>@L["Insight.Title"]</span></div>
+        <div class="insights">
+          @foreach (var (title, detail) in _insights)
+          {
+            <div class="insight"><b>@title</b>@if (detail is not null) { <span>@detail</span> }</div>
+          }
+        </div>
+      }
+      <div class="rounds-panel @(_showAll ? "open" : "")">
+        <div class="label only-desktop"><span>@L["Standings.AllRounds"]</span></div>
+        <RoundsTable Game="g" />
+      </div>
+     </section>
+    }
+  </div>
+  <footer class="footer">
+    <button class="btn" @onclick="Next">@(_finished ? L["Standings.ShowResult"] : L["Standings.NextRound", n + 1])</button>
+  </footer>
+}
+
+@code {
+    [Parameter] public Guid SessionId { get; set; }
+
+    private sealed record Row(int Position, Player Player, int Total, int Gain, double Before, double After, bool IsLeader);
+
+    private Game? _game;
+    private List<Row> _rows = [];
+    private bool _finished, _showAll;
+    private List<(string Title, string? Detail)> _insights = [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _game = (await Store.GetAsync(SessionId))?.CurrentGame;
+        if (_game is not { } g) return;
+
+        var n = g.Rounds.Count;
+        var target = (double)g.Settings.TargetScore;
+        var before = GameEngine.Totals(g, Math.Max(0, n - 1));
+        var last = g.Rounds.LastOrDefault();
+        var ranking = GameEngine.Ranking(g);
+        var best = ranking.Count > 0 ? ranking[0].Total : 0;
+
+        _rows = [];
+        int pos = 0, prev = int.MinValue;
+        for (var i = 0; i < ranking.Count; i++)
+        {
+            var (p, total) = ranking[i];
+            if (total != prev) pos = i + 1;
+            prev = total;
+            _rows.Add(new Row(pos, p, total, last is null ? 0 : GameEngine.RoundScore(last, p.Id),
+                Math.Min(1, before[p.Id] / target), Math.Min(1, total / target), n > 0 && total == best));
+        }
+        _finished = GameEngine.IsFinished(g);
+        _insights = Insights(g);
+    }
+
+    /// <summary>Short observations about the game so far, most newsworthy first.</summary>
+    private List<(string, string?)> Insights(Game g)
+    {
+        var list = new List<(string, string?)>();
+        var n = g.Rounds.Count;
+        if (n == 0) return list;
+        string Name(Guid id) => g.Players.First(p => p.Id == id).Name;
+
+        var (changes, newLeader) = GameStats.LeadChanges(g);
+        if (newLeader && GameStats.Leaders(g)[^1] is { } leader)
+            list.Add((L["Insight.NewLeader", Name(leader)], changes > 1 ? L.Plural("Insight.LeadChanges", changes) : null));
+
+        if (GameStats.WorstOfRound(g, n) is { } worst)
+            list.Add((L["Insight.WorstRound", string.Join(L["Common.And"], worst.Players.Select(p => p.Name)), worst.Score], null));
+
+        if (GameStats.CleanInRound(g, n) is { Count: > 0 } clean)
+            list.Add((L["Insight.Clean", string.Join(", ", clean.Select(p => p.Name))], null));
+
+        if (!_finished && n >= 2)
+        {
+            var chances = GameStats.WinChances(g);
+            list.Add((L["Insight.Chance"], string.Join(" · ", g.Players
+                .OrderByDescending(p => chances[p.Id])
+                .Select(p => $"{p.Name} {Percent(chances[p.Id])}"))));
+
+            if (GameStats.RoundsUntilEnd(g) is { } rounds and > 0)
+                list.Add((L.Plural("Insight.EndsIn", rounds), AwayText(g)));
+        }
+
+        if (GameStats.OnARoll(g) is { } roll)
+            list.Add((L["Insight.Roll", roll.Player.Name, roll.Heads], null));
+
+        if (GameStats.ColdStreak(g) is { } cold)
+            list.Add((L["Insight.Cold", cold.Player.Name, cold.Heads], null));
+
+        foreach (var p in g.Players)
+            if (GameStats.CleanStreak(g, p.Id) is var streak and >= GameStats.MinCleanStreak)
+                list.Add((L["Insight.CleanStreak", p.Name, streak], null));
+
+        if (!newLeader && changes > 0)
+            list.Add((L.Plural("Insight.LeadChanges", changes), null));
+        return list;
+    }
+
+    private static string Percent(double chance) => chance switch
+    {
+        0 => "0%",
+        < 0.005 => "<1%",
+        > 0.995 and < 1 => ">99%",
+        _ => $"{Math.Round(chance * 100):0}%"
+    };
+
+    /// <summary>"Ben is 9 away from 66": the player closest to the limit.</summary>
+    private string? AwayText(Game g) => GameStats.ClosestToLimit(g) is { } c
+        ? L["Standings.Away", c.Player.Name, c.Left, g.Settings.TargetScore]
+        : null;
+
+    private string ToGo(Game g)
+    {
+        var away = AwayText(g) ?? "";
+        return _rows.Count(r => r.IsLeader) > 1 ? $"{L["Standings.SharedLead"]} · {away}" : away;
+    }
+
+    private static string GainText(int gain) => gain == 0 ? "0" : $"+{gain}";
+
+    /// <summary>Bar colour from amber (far from the limit) to red (at the limit).</summary>
+    private static string Danger(double fraction) =>
+        $"hsl({(44 * (1 - fraction)).ToString("0", CultureInfo.InvariantCulture)} 85% {(56 - 4 * fraction).ToString("0", CultureInfo.InvariantCulture)}%)";
+
+    private static string Pct(double fraction) => (fraction * 100).ToString("0.#", CultureInfo.InvariantCulture) + "%";
+
+    private void Next() => Nav.NavigateTo(_finished ? $"session/{SessionId}/result" : $"session/{SessionId}/round", replace: true);
+}

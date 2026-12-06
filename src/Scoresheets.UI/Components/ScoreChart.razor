@@ -1,0 +1,65 @@
+@* Line chart: one running total per player (points per round, or wins per game), optional dashed target line. Plain SVG, no chart library. *@
+<svg class="chart" viewBox="0 0 @W @H" role="img" aria-label="@AriaLabel">
+  @for (var v = 0; v <= _maxY; v += _step)
+  {
+    @* <g> wrappers keep Razor from treating SVG <text> as its own <text> pseudo-tag inside code blocks. *@
+    <g>
+      <line x1="@L" x2="@(W - R)" y1="@F(Y(v))" y2="@F(Y(v))" class="grid" />
+      <text x="@(L - 5)" y="@F(Y(v) + 3)" text-anchor="end" class="axis">@v</text>
+    </g>
+  }
+  @for (var i = 1; i <= _rounds; i++)
+  {
+    @if (i % _labelEvery == 0 || i == _rounds)
+    {
+      <g><text x="@F(X(i))" y="@(H - 4)" text-anchor="middle" class="axis">@XPrefix@(i)</text></g>
+    }
+  }
+  @if (Target is { } t)
+  {
+    <line x1="@L" x2="@(W - R)" y1="@F(Y(t))" y2="@F(Y(t))" class="target" />
+    <g><text x="@(L + 4)" y="@F(Y(t) - 4)" class="target-label">@t</text></g>
+  }
+
+  @foreach (var s in Series)
+  {
+    <polyline points="@Points(s.Values)" fill="none" stroke="@s.ColorHex" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+    @for (var i = 1; i < s.Values.Length; i++)
+    {
+      <circle cx="@F(X(i))" cy="@F(Y(s.Values[i]))" r="2.6" fill="@s.ColorHex" />
+    }
+  }
+</svg>
+<div class="legend">
+  @foreach (var s in Series)
+  {
+    <span><i class="dot" style="background:@s.ColorHex"></i>@s.Name</span>
+  }
+</div>
+
+@code {
+    public sealed record ChartSeries(string Name, string ColorHex, int[] Values);
+
+    [Parameter, EditorRequired] public IReadOnlyList<ChartSeries> Series { get; set; } = [];
+    [Parameter] public int? Target { get; set; }
+    /// <summary>Label before the x-axis number: R1, R2 … for rounds.</summary>
+    [Parameter] public string XPrefix { get; set; } = "R";
+    [Parameter] public string AriaLabel { get; set; } = "";
+
+    private const int W = 300, H = 190, L = 30, R = 10, T = 12, B = 20;
+    private int _rounds = 1, _maxY = 250, _step = 50, _labelEvery = 1;
+
+    protected override void OnParametersSet()
+    {
+        _rounds = Math.Max(1, Series.Count == 0 ? 1 : Series.Max(s => s.Values.Length) - 1);
+        var max = Math.Max(Target ?? 0, Series.SelectMany(s => s.Values).DefaultIfEmpty(0).Max()) * (Target is null ? 1.0 : 1.1);
+        _step = new[] { 1, 2, 5, 10, 20, 25, 50, 100, 200, 500 }.First(s => max / s <= 5);
+        _maxY = Math.Max(_step, (int)(Math.Ceiling(max / _step) * _step));
+        _labelEvery = _rounds <= 10 ? 1 : (int)Math.Ceiling(_rounds / 10.0);
+    }
+
+    private double X(int i) => L + i * (W - L - R) / (double)_rounds;
+    private double Y(int v) => T + (H - T - B) * (1 - v / (double)_maxY);
+    private static string F(double d) => d.ToString("0.#", CultureInfo.InvariantCulture);
+    private string Points(int[] values) => string.Join(" ", values.Select((v, i) => $"{F(X(i))},{F(Y(v))}"));
+}

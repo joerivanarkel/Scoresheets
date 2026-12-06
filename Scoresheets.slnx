@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Scoresheets.Core/Scoresheets.Core.csproj" />
+    <Project Path="src/Scoresheets.UI/Scoresheets.UI.csproj" />
+    <Project Path="src/Scoresheets.App/Scoresheets.App.csproj" />
+    <Project Path="src/Scoresheets.Web/Scoresheets.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Scoresheets.Core.Tests/Scoresheets.Core.Tests.csproj" />
+  </Folder>
+</Solution>

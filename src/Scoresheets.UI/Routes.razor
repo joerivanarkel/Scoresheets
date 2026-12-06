@@ -1,0 +1,11 @@
+<Router AppAssembly="typeof(Routes).Assembly">
+  <Found Context="routeData">
+    <RouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)" />
+  </Found>
+  <NotFound>
+    <LayoutView Layout="typeof(MainLayout)">
+      <AppBar Title="Take 5" Icon="AppBar.Kind.Home" />
+      <div class="body"><p>404</p></div>
+    </LayoutView>
+  </NotFound>
+</Router>

@@ -1,0 +1,7 @@
+@inherits LocalizedComponent
+@inject LanguageSettings Settings
+
+<div class="lang" role="group" aria-label="@L["Common.Language"]">
+  <button class="@(L.Language == Language.En ? "on" : "")" @onclick="() => Settings.SetAsync(Language.En)">EN</button>
+  <button class="@(L.Language == Language.Nl ? "on" : "")" @onclick="() => Settings.SetAsync(Language.Nl)">NL</button>
+</div>

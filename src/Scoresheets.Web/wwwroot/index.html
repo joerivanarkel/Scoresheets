@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Take 5 Scoresheet</title>
+  <!-- CI rewrites this to /<repository>/ for GitHub Pages. -->
+  <base href="/" />
+  <meta name="theme-color" content="#0E3B2E" />
+  <link rel="preload" id="webassembly" />
+  <link rel="stylesheet" href="_content/Scoresheets.UI/app.css" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
+  <script type="importmap"></script>
+  <style>
+    .loading{color:#0e3b2e;font:800 48px system-ui,sans-serif;display:grid;place-items:center;height:100dvh}
+    .loading span{background:#f2b33d;border-radius:12px;padding:0 14px;transform:rotate(-6deg)}
+  </style>
+</head>
+<body>
+  <div id="app"><div class="loading"><span>TAKE 5</span></div></div>
+  <script>
+    // Keys in localStorage that start with a prefix (used by LocalStorageKeyValueStore).
+    window.scoresheetsKeys = p => Object.keys(localStorage).filter(k => k.startsWith(p));
+  </script>
+  <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+  <script>navigator.serviceWorker?.register('service-worker.js');</script>
+</body>
+</html>

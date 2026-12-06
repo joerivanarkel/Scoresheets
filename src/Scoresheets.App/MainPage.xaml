@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:ui="clr-namespace:Scoresheets.UI;assembly=Scoresheets.UI"
+             x:Class="Scoresheets.App.MainPage"
+             BackgroundColor="{StaticResource DeepGreen}">
+  <!-- The whole UI is the shared Blazor app from Scoresheets.UI (same as the website). -->
+  <BlazorWebView HostPage="wwwroot/index.html">
+    <BlazorWebView.RootComponents>
+      <RootComponent Selector="#app" ComponentType="{x:Type ui:Routes}" />
+    </BlazorWebView.RootComponents>
+  </BlazorWebView>
+</ContentPage>

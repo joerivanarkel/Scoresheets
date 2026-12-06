@@ -1,0 +1,30 @@
+@inherits LocalizedComponent
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<header class="appbar">
+  @if (Icon != Kind.None)
+  {
+    <button class="icon" title="@(Icon == Kind.Home ? L["Common.Home"] : L["Common.Back"])" @onclick="Go">
+      @(Icon switch { Kind.Home => "⌂", Kind.Close => "✕", _ => "←" })
+    </button>
+  }
+  <h1>@Title</h1>
+  @if (!string.IsNullOrEmpty(Subtitle)) { <span class="sub">@Subtitle</span> }
+  @ChildContent
+</header>
+
+@code {
+    public enum Kind { None, Back, Close, Home }
+
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public Kind Icon { get; set; } = Kind.Back;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private async Task Go()
+    {
+        if (Icon == Kind.Home) Nav.NavigateTo("");
+        else await JS.InvokeVoidAsync("history.back");
+    }
+}

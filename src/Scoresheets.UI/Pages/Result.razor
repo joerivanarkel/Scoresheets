@@ -1,0 +1,157 @@
+@page "/session/{SessionId:guid}/result"
+@page "/session/{SessionId:guid}/result/{GameNumber:int}"
+@inherits LocalizedComponent
+@inject SessionStore Store
+@inject NavigationManager Nav
+
+@if (_session is { } s && _game is { } g)
+{
+  var ranking = GameEngine.Ranking(g);
+  var winners = GameEngine.Winners(g);
+  <AppBar Title="@L["Result.Title", g.Number]" Icon="@(GameNumber == 0 ? AppBar.Kind.Home : AppBar.Kind.Back)" />
+  <div class="body">
+    <div class="winner">
+      <div class="crown">👑</div>
+      <div class="name">@Headline(ranking, winners)</div>
+      <div>
+        <div class="pts">@L["Result.PointsRounds", ranking[0].Total, L.Plural("Rounds", g.Rounds.Count)]</div>
+        @if (DecideLine(g) is { } decide) { <div class="decide">@decide</div> }
+      </div>
+    </div>
+
+    <div class="cols">
+    <section>
+      <div class="chartbox">
+        <div class="label"><span>@L["Result.Chart"]</span></div>
+        <ScoreChart Series="_series" Target="g.Settings.TargetScore" AriaLabel="@L["Result.Chart"]" />
+      </div>
+      @if (g.Rounds.Count > 0) { <div class="desk-only">@AllRounds(g)</div> }
+    </section>
+    <section>
+
+    @foreach (var (pos, p, total) in Positions(ranking))
+    {
+      <div class="final"><span class="p">@pos</span><i class="dot" style="background:@p.ColorHex"></i>@p.Name<span class="s">@total</span></div>
+    }
+
+    @if (_awards.Count > 0)
+    {
+      <div class="label spaced"><span>@L["Result.Awards"]</span></div>
+      <div class="awards">
+        @foreach (var a in _awards)
+        {
+          <div class="award">
+            <div class="t">@L[$"Award.{a.Kind}"]</div>
+            <div class="who"><i class="dot" style="background:@a.Player.ColorHex"></i>@a.Player.Name</div>
+            <div class="d">@AwardDetail(a)</div>
+          </div>
+        }
+      </div>
+    }
+
+    @if (g.Rounds.Count > 0)
+    {
+      <div class="label spaced"><span>@L["Result.Stats"]</span></div>
+      <div class="tablebox">
+        <table class="stats">
+          <tr><th>@L["Stats.Player"]</th><th>@L["Stats.Avg"]</th><th>@L["Stats.Worst"]</th><th>@L["Stats.Clean"]</th><th>@L["Stats.Spread"]</th></tr>
+          @foreach (var st in GameStats.ForPlayers(g))
+          {
+            <tr>
+              <td><i class="dot" style="background:@st.Player.ColorHex"></i> @st.Player.Name</td>
+              <td>@st.Average.ToString("0.#", L.Culture)</td>
+              <td>@st.Worst</td>
+              <td>@st.CleanRounds</td>
+              <td>@st.Spread.ToString("0", L.Culture)</td>
+            </tr>
+          }
+        </table>
+      </div>
+    }
+
+    <div class="sessionstrip">
+      @SessionLine(s)
+    </div>
+    @* On a phone the round table goes last, so the ranking comes right after the chart. *@
+    @if (g.Rounds.Count > 0) { <div class="mob-only">@AllRounds(g)</div> }
+    </section>
+    </div>
+  </div>
+  <footer class="footer">
+    <a class="btn secondary" href="@($"session/{s.Id}")">@L["Result.Session"]</a>
+    @if (s.IsActive && g == s.CurrentGame && GameEngine.IsFinished(g))
+    {
+      <button class="btn" @onclick="NextGame">@L["Common.NextGame"]</button>
+    }
+  </footer>
+}
+
+@code {
+    [Parameter] public Guid SessionId { get; set; }
+    [Parameter] public int GameNumber { get; set; } // 0 = current game
+
+    private Session? _session;
+    private Game? _game;
+    private List<ScoreChart.ChartSeries> _series = [];
+    private IReadOnlyList<Award> _awards = [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _session = await Store.GetAsync(SessionId);
+        _game = GameNumber == 0 ? _session?.CurrentGame : _session?.Games.FirstOrDefault(x => x.Number == GameNumber);
+        if (_game is not { } g) return;
+        var series = GameEngine.CumulativeSeries(g);
+        _series = g.Players.Select(p => new ScoreChart.ChartSeries(p.Name, p.ColorHex, series[p.Id])).ToList();
+        _awards = GameEngine.IsFinished(g) ? GameStats.Awards(g) : [];
+    }
+
+    private RenderFragment AllRounds(Game g) => @<text>
+        <div class="label spaced"><span>@L["Standings.AllRounds"]</span></div>
+        <div class="tablebox"><RoundsTable Game="g" /></div>
+    </text>;
+
+    /// <summary>"won by 12 · leading for good since round 5", or null while the game is open or shared.</summary>
+    private string? DecideLine(Game g)
+    {
+        if (GameStats.Margin(g) is not { } margin) return null;
+        var parts = new List<string> { L["Result.Margin", margin] };
+        if (GameStats.DecidingRound(g) is { } round) parts.Add(L["Result.Decided", round]);
+        return string.Join(" · ", parts);
+    }
+
+    private string AwardDetail(Award a) => a.Kind switch
+    {
+        AwardKind.BullMagnet => L["Award.BullMagnet.Detail", (int)a.Value, a.Extra],
+        _ => L[$"Award.{a.Kind}.Detail", (int)a.Value]
+    };
+
+    private string Headline(IReadOnlyList<(Player Player, int Total)> ranking, IReadOnlyList<Player> winners) => winners.Count switch
+    {
+        0 => L["Result.Leads", ranking[0].Player.Name],
+        1 => L["Result.Wins", winners[0].Name, ranking[0].Total],
+        _ => L["Result.ShareWin", string.Join(L["Common.And"], winners.Select(w => w.Name))]
+    };
+
+    /// <summary>Ranking with shared positions for equal totals (1, 2, 2, 4).</summary>
+    private static IEnumerable<(int Pos, Player Player, int Total)> Positions(IReadOnlyList<(Player Player, int Total)> ranking)
+    {
+        int pos = 0, prev = int.MinValue;
+        for (var i = 0; i < ranking.Count; i++)
+        {
+            if (ranking[i].Total != prev) pos = i + 1;
+            prev = ranking[i].Total;
+            yield return (pos, ranking[i].Player, ranking[i].Total);
+        }
+    }
+
+    private string SessionLine(Session s) =>
+        L["Result.SessionLine", string.Join(" · ", SessionEngine.WinRanking(s).Select(w => $"{w.Player.Name} {w.Wins}"))];
+
+    private async Task NextGame()
+    {
+        if (_session is null) return;
+        SessionEngine.StartNextGame(_session);
+        await Store.SaveAsync(_session);
+        Nav.NavigateTo($"session/{_session.Id}/round", replace: true);
+    }
+}

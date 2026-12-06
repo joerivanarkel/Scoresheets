@@ -1,0 +1,32 @@
+@* Every round's score per player as a heatmap: stronger red = more bull's heads, clean rounds (0) tinted green. Totals at the bottom. *@
+<table class="rounds heat">
+  <tr><th></th>@foreach (var p in Game.Players) { <th><i class="dot" style="background:@p.ColorHex"></i> @p.Name</th> }</tr>
+  @foreach (var round in Game.Rounds)
+  {
+    <tr>
+      <td>R@(round.Number)</td>
+      @foreach (var p in Game.Players)
+      {
+        var v = GameEngine.RoundScore(round, p.Id);
+        <td class="@(v == 0 ? "clean" : "")" style="@Heat(v)">@v</td>
+      }
+    </tr>
+  }
+  <tr class="sum"><td>Σ</td>@foreach (var p in Game.Players) { <td>@_totals[p.Id]</td> }</tr>
+</table>
+
+@code {
+    [Parameter, EditorRequired] public Game Game { get; set; } = default!;
+
+    private IReadOnlyDictionary<Guid, int> _totals = new Dictionary<Guid, int>();
+    private int _max = 1;
+
+    protected override void OnParametersSet()
+    {
+        _totals = GameEngine.Totals(Game);
+        _max = Math.Max(1, Game.Rounds.SelectMany(r => Game.Players.Select(p => GameEngine.RoundScore(r, p.Id))).DefaultIfEmpty(0).Max());
+    }
+
+    private string Heat(int v) => v == 0 ? "" :
+        $"background:rgba(229,72,77,{(0.08 + 0.5 * v / _max).ToString("0.##", CultureInfo.InvariantCulture)})";
+}

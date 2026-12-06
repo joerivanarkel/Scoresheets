@@ -1,0 +1,13 @@
+@* Games won per player in a session, most wins first. *@
+<div class="wins">
+  @foreach (var (player, wins) in SessionEngine.WinRanking(Session))
+  {
+    <i class="dot" style="background:@player.ColorHex"></i>
+    <span><b>@player.Name</b> <span class="trophies">@string.Concat(Enumerable.Repeat("🏆", Math.Min(wins, 5)))</span></span>
+    <span class="w @(wins == 0 ? "zero" : "")">@wins</span>
+  }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Session Session { get; set; } = default!;
+}
