@@ -59,6 +59,3 @@ dotnet publish src/Scoresheets.App/Scoresheets.App.csproj -f net10.0-android -c 
 ## CI / CD
 - `.github/workflows/build-apk.yml` runs the tests and builds the APK on every push/PR (find it under the run's **Artifacts**). A `v1.2.3` tag also publishes a GitHub Release with the APK. Add the `ANDROID_KEYSTORE_*` secrets to sign with your own key, so that new versions install over old ones.
 - `.github/workflows/deploy-web.yml` builds the website on every push/PR and deploys `main` to **GitHub Pages** at `https://<user>.github.io/<repository>/`. One-time setup: *Settings → Pages → Source: GitHub Actions*.
-
-## History
-Flip 7 and Take 5 started as separate apps ([Flip7Scoresheet](https://github.com/joerivanarkel/Flip7Scoresheet), [Take5Scoresheet](https://github.com/joerivanarkel/Take5Scoresheet)); both now live here as games on the shared framework.
