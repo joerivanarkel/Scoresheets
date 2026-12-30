@@ -1,0 +1,28 @@
+name: Update packages
+
+# Keeps one PR (branch renovate/all) with every package update. Settings: .github/renovate.json5
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+# Renovate uses its own token.
+permissions: {}
+
+# Two runs at once would overwrite each other's branch.
+concurrency:
+  group: renovate
+
+jobs:
+  renovate:
+    name: Create or update the PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # RENOVATE_TOKEN is a personal access token, see the README. The built-in GITHUB_TOKEN can't
+      # change workflow files, and the tests on its PRs only start after a manual approval.
+      - uses: renovatebot/github-action@v48.0.4
+        with:
+          token: ${{ secrets.RENOVATE_TOKEN }}
+        env:
+          RENOVATE_REPOSITORIES: ${{ github.repository }}

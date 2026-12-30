@@ -1,0 +1,35 @@
+// Run by .github/workflows/renovate.yml. Renovate reads this file from main.
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: ['config:recommended'],
+
+  // Everything in one PR: majors too, and security fixes come along instead of getting their own.
+  separateMajorMinor: false,
+  vulnerabilityAlerts: { enabled: false },
+  dependencyDashboard: { enabled: false },
+
+  // Every run brings the PR up to date with main, not only when there is a conflict.
+  rebaseWhen: 'behind-base-branch',
+
+  // CI builds the PR with the signing secrets, so give a hijacked release time to be found out.
+  minimumReleaseAge: '3 days',
+
+  // The default also skips tests/, and with it the xunit packages.
+  ignorePaths: ['**/node_modules/**'],
+
+  packageRules: [
+    {
+      // Last rule that sets a group, so it wins over the groups in config:recommended.
+      matchPackageNames: ['*'],
+      groupName: 'all packages',
+      groupSlug: 'all',
+    },
+    {
+      // A new major of these needs a new .NET (TargetFramework, SDK and workload): done by hand.
+      // Looked up apart from minors, or the skipped major would hide the minor updates too.
+      matchPackageNames: ['dotnet-sdk', 'Microsoft.AspNetCore.**', 'Microsoft.Maui.**'],
+      separateMajorMinor: true,
+      major: { enabled: false },
+    },
+  ],
+}
